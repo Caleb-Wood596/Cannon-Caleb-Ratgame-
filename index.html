@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Operation: Silent Rat — 3D Christmas Edition</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: #070b1a;
+      color: #fff;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    #game-container { position: fixed; inset: 0; }
+
+    /* HUD */
+    #hud {
+      position: fixed; inset: 0; pointer-events: none;
+      display: none; padding: 16px;
+    }
+    .hud-top {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    }
+    .panel {
+      background: rgba(10, 18, 40, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.45);
+    }
+    .bar-wrap {
+      width: 230px; height: 16px; background: rgba(255,255,255,0.12);
+      border-radius: 99px; overflow: hidden; margin-top: 5px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .bar-fill { height: 100%; transition: width 0.15s ease; }
+    #hp-bar { background: linear-gradient(90deg, #ff3b5c, #ff7b54); width: 100%; }
+    #dash-bar { background: linear-gradient(90deg, #00e5ff, #38ef7d); width: 100%; }
+    .stat-row { display: flex; gap: 14px; margin-top: 8px; font-size: 13px; font-weight: 700; }
+    .mint { color: #ff6b81; }
+    .gold { color: #ffd166; }
+    .cyan { color: #48dbfb; }
+
+    /* Boss Bar */
+    #boss-hud {
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+      width: min(460px, 85vw); display: none; text-align: center;
+    }
+    #boss-hud h3 {
+      font-size: 15px; letter-spacing: 1.5px; color: #ff77e9;
+      text-shadow: 0 0 12px #ff2ec4; margin-bottom: 6px;
+    }
+    #boss-bar-wrap {
+      width: 100%; height: 20px; background: rgba(20, 5, 30, 0.85);
+      border: 2px solid #ff5ce1; border-radius: 99px; overflow: hidden;
+    }
+    #boss-bar {
+      height: 100%; width: 100%;
+      background: linear-gradient(90deg, #ff007f, #ffae00);
+      transition: width 0.12s;
+    }
+
+    /* Dialogue Toast */
+    #dialogue {
+      position: fixed; bottom: 106px; left: 50%; transform: translateX(-50%);
+      max-width: 560px; width: 90vw; text-align: center;
+      background: rgba(12, 22, 48, 0.9);
+      border: 2px solid #ffd166; border-radius: 14px;
+      padding: 12px 18px; font-size: 15px; line-height: 1.35;
+      box-shadow: 0 0 25px rgba(255, 209, 102, 0.35);
+      opacity: 0; transition: opacity 0.25s; pointer-events: none;
+    }
+    #dialogue strong { color: #ffd166; }
+
+    /* Weapon Bar */
+    #weapon-bar {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 8px; pointer-events: auto;
+    }
+    .w-slot {
+      width: 108px; padding: 8px 6px; border-radius: 12px; text-align: center;
+      background: rgba(12, 20, 42, 0.82); border: 2px solid rgba(255,255,255,0.16);
+      cursor: pointer; transition: transform 0.12s, border-color 0.15s;
+      font-size: 11px;
+    }
+    .w-slot.active {
+      border-color: #ffd166; transform: translateY(-4px);
+      box-shadow: 0 0 18px rgba(255, 209, 102, 0.5);
+      background: rgba(35, 45, 85, 0.92);
+    }
+    .w-slot.locked { opacity: 0.4; filter: grayscale(1); cursor: not-allowed; }
+    .w-key {
+      display: inline-block; background: rgba(255,255,255,0.15);
+      padding: 1px 6px; border-radius: 5px; font-weight: 800; margin-bottom: 3px;
+    }
+    .w-name { display: block; font-weight: 700; color: #fff; font-size: 11px; }
+
+    /* Mute & Controls */
+    #top-btns { display: flex; gap: 8px; pointer-events: auto; }
+    .mini-btn {
+      background: rgba(15, 25, 55, 0.85); color: #fff;
+      border: 1px solid rgba(255,255,255,0.25); border-radius: 10px;
+      padding: 8px 12px; font-weight: 700; cursor: pointer; font-size: 13px;
+    }
+    .mini-btn:hover { background: rgba(40, 65, 120, 0.9); }
+
+    /* Overlays (Menu, Shop, Endings) */
+    .overlay {
+      position: fixed; inset: 0;
+      background: radial-gradient(circle at center, rgba(16, 28, 66, 0.88), rgba(5, 8, 22, 0.96));
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px; z-index: 20; overflow-y: auto;
+    }
+    .card {
+      width: min(820px, 95vw);
+      background: rgba(12, 20, 44, 0.94);
+      border: 2px solid rgba(255, 215, 110, 0.45);
+      border-radius: 22px; padding: 28px;
+      box-shadow: 0 0 60px rgba(0, 210, 255, 0.2);
+      text-align: center;
+    }
+    h1 {
+      font-size: clamp(28px, 5vw, 48px);
+      background: linear-gradient(90deg, #ff4d6d, #ffd166, #48dbfb);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 6px; letter-spacing: 1px;
+    }
+    .subtitle { color: #b8c9f0; margin-bottom: 18px; font-size: 15px; }
+    .btn {
+      background: linear-gradient(135deg, #ff335c, #ff8c42);
+      color: #fff; border: none; border-radius: 12px;
+      padding: 13px 26px; font-size: 16px; font-weight: 800;
+      cursor: pointer; letter-spacing: 0.5px;
+      box-shadow: 0 6px 24px rgba(255, 51, 92, 0.4);
+      transition: transform 0.12s;
+    }
+    .btn:hover { transform: scale(1.04); }
+    .btn.secondary {
+      background: linear-gradient(135deg, #1e90ff, #00d2d3);
+      box-shadow: 0 6px 24px rgba(0, 210, 211, 0.35);
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .grid-2 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px; margin: 18px 0; text-align: left;
+    }
+    .box {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px; padding: 14px;
+    }
+    .box h3 { color: #ffd166; font-size: 15px; margin-bottom: 8px; }
+    .box p, .box li { font-size: 13px; color: #dbe6ff; line-height: 1.5; }
+    .box ul { padding-left: 18px; }
+
+    /* Shop items */
+    .shop-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 10px; margin: 14px 0; text-align: left;
+    }
+    .shop-item {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 12px; padding: 12px; display: flex; flex-direction: column;
+      justify-content: space-between; gap: 8px;
+    }
+    .shop-item h4 { font-size: 14px; color: #fff; }
+    .shop-item p { font-size: 12px; color: #b9c8ee; }
+    .buy-btn {
+      padding: 7px 10px; border-radius: 8px; border: none; font-weight: 800;
+      cursor: pointer; background: #2ed573; color: #051b11; font-size: 12px;
+    }
+    .buy-btn:disabled { background: #3b4663; color: #8c98b5; cursor: not-allowed; }
+
+    /* Leaderboard */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+    th, td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left; }
+    th { color: #ffd166; }
+    input#initials {
+      background: rgba(255,255,255,0.12); color: #fff; border: 2px solid #ffd166;
+      border-radius: 10px; padding: 8px 12px; width: 110px; text-align: center;
+      font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: 3px;
+    }
+    .hidden { display: none !important; }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="panel">
+        <div style="font-weight:800; font-size:15px;">
+          🐭 CANRAT <span id="level-label" style="color:#48dbfb; margin-left:8px;">LVL 1</span>
+        </div>
+        <div class="bar-wrap"><div id="hp-bar" class="bar-fill"></div></div>
+        <div class="bar-wrap" style="height:8px; margin-top:4px;"><div id="dash-bar" class="bar-fill"></div></div>
+        <div class="stat-row">
+          <span class="mint">🍬 <span id="mint-count">0</span></span>
+          <span class="gold">⭐ <span id="score-count">0</span></span>
+          <span class="cyan">🔥 x<span id="combo-count">1</span></span>
+        </div>
+      </div>
+
+      <div class="panel" style="text-align:right;">
+        <div id="objective-text" style="font-size:13px; font-weight:700; color:#ffd166;">Defeat Abrat's Minions!</div>
+        <div id="stash-text" style="font-size:12px; color:#8ef9c3; margin-top:4px;">🕵️ CalRat Stashes: 0/3</div>
+        <div id="top-btns" style="margin-top:8px; justify-content:flex-end;">
+          <button class="mini-btn" id="mute-btn">🔊 Music: ON</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="boss-hud">
+      <h3 id="boss-title">👑 ABRAT — QUEEN OF THE TINSEL THRONE (PHASE 1)</h3>
+      <div id="boss-bar-wrap"><div id="boss-bar"></div></div>
+    </div>
+
+    <div id="dialogue"></div>
+
+    <div id="weapon-bar">
+      <div class="w-slot active" data-w="0"><span class="w-key">1</span><span class="w-name">🍬 Toffee</span></div>
+      <div class="w-slot locked" data-w="1"><span class="w-key">2</span><span class="w-name">♟️ Chess Board</span></div>
+      <div class="w-slot locked" data-w="2"><span class="w-key">3</span><span class="w-name">💦 Rober Gun</span></div>
+      <div class="w-slot locked" data-w="3"><span class="w-key">4</span><span class="w-name">🎄 Xmas Tree</span></div>
+      <div class="w-slot locked" data-w="4"><span class="w-key">5</span><span class="w-name">🪀 Super Yo-Yo</span></div>
+    </div>
+  </div>
+
+  <!-- START MENU -->
+  <div id="menu-overlay" class="overlay">
+    <div class="card">
+      <h1>OPERATION: SILENT RAT</h1>
+      <p class="subtitle">🎄 A 3D Christmas Family Action Game — Save Christmas Eve from Abrat! 🐭</p>
+      <button class="btn" id="start-btn">▶ PLAY CAMPAIGN</button>
+
+      <div class="grid-2">
+        <div class="box">
+          <h3>🎮 Controls</h3>
+          <ul>
+            <li><b>WASD / Arrow Keys:</b> Move CanRat</li>
+            <li><b>Mouse + Left Click (or F):</b> Aim &amp; Attack</li>
+            <li><b>Space:</b> Jump &nbsp;|&nbsp; <b>Shift:</b> Turbo Dash</li>
+            <li><b>Keys 1 – 5:</b> Switch Christmas Weapons</li>
+          </ul>
+          <p style="margin-top:8px; color:#ffd166;"><b>Secret Tip:</b> Look for glowing green <b>CalRat Stashes</b> in Levels 1–3, or try beating Abrat with <i>only</i> Toffee for a secret ending!</p>
+        </div>
+        <div class="box">
+          <h3>🏆 Family High Scores</h3>
+          <table>
+            <thead><tr><th>#</th><th>Player</th><th>Score</th><th>Rank</th><th>Ending</th></tr></thead>
+            <tbody id="menu-scores"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPGRADE WORKSHOP (BETWEEN LEVELS) -->
+  <div id="shop-overlay" class="overlay hidden">
+    <div class="card">
+      <h1 id="shop-title">HEIDRAT &amp; JACERAT'S WORKSHOP</h1>
+      <p class="subtitle">
+        Level Cleared! Spend your 🍬 <b id="shop-mints" style="color:#ff6b81;">0</b> Golden Peppermints before the next room.
+      </p>
+      <div class="shop-grid" id="shop-items"></div>
+      <div style="margin-top:14px;">
+        <button class="btn" id="next-level-btn">NEXT LEVEL ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENDING / GAME OVER OVERLAY -->
+  <div id="end-overlay" class="overlay hidden">
+    <div class="card">
+      <h1 id="end-title">MISSION COMPLETE!</h1>
+      <p id="end-desc" class="subtitle"></p>
+      <div class="box" style="margin:14px auto; max-width:460px;">
+        <p id="end-stats" style="font-size:15px; font-weight:700;"></p>
+        <div id="save-score-wrap" style="margin-top:12px; display:flex; gap:10px; justify-content:center; align-items:center;">
+          <input id="initials" maxlength="3" placeholder="CAN" value="CAN" />
+          <button class="btn secondary" id="save-score-btn" style="padding:9px 16px; font-size:14px;">SAVE SCORE</button>
+        </div>
+      </div>
+      <div style="display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;">
+        <button class="btn" id="retry-btn">🔄 PLAY AGAIN</button>
+        <button class="btn secondary hidden" id="shop-retry-btn">🛠️ KEEP MINTS &amp; UPGRADE</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    // =========================================================
+    // 1. CUSTOM HOLIDAY SYNTHESIZER (WEB AUDIO API)
+    // =========================================================
+    class HolidayAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.mode = 'menu';
+        this.step = 0;
+        this.timer = null;
+      }
+      init() {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        if (!this.timer) this.startLoop();
+      }
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+      playTone(freq, dur, type = 'triangle', vol = 0.08, slide = null) {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(slide, now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+      playNoise(dur = 0.06, vol = 0.04) {
+        if (!this.ctx || this.muted) return;
+        const len = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.value = 5000;
+        const gain = this.ctx.createGain();
+        gain.gain.value = vol;
+        src.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+        src.start();
+      }
+      sfx(name) {
+        if (!this.ctx || this.muted) return;
+        if (name === 'toffee') { this.playTone(340, 0.14, 'sine', 0.12, 120); }
+        if (name === 'chess') { this.playTone(140, 0.22, 'sawtooth', 0.14, 55); this.playNoise(0.12, 0.08); }
+        if (name === 'water') { this.playTone(620, 0.07, 'sine', 0.06, 980); this.playNoise(0.05, 0.04); }
+        if (name === 'tree') { this.playTone(220, 0.2, 'triangle', 0.12, 480); this.playNoise(0.1, 0.06); }
+        if (name === 'yoyo') { this.playTone(880, 0.18, 'sawtooth', 0.1, 320); this.playTone(1320, 0.12, 'sine', 0.08, 660); }
+        if (name === 'mint') { this.playTone(660, 0.09, 'sine', 0.09, 990); }
+        if (name === 'stash') { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.playTone(f, 0.18, 'triangle', 0.1), i * 70)); }
+        if (name === 'dash') { this.playTone(420, 0.12, 'sine', 0.08, 860); }
+        if (name === 'hit') { this.playTone(180, 0.1, 'square', 0.09, 70); }
+        if (name === 'hurt') { this.playTone(150, 0.25, 'sawtooth', 0.14, 60); }
+        if (name === 'boss') { this.playTone(110, 0.35, 'sawtooth', 0.16, 45); }
+      }
+      startLoop() {
+        // Festive melodies (Hz)
+        const levelMel = [659,659,659,0, 659,659,659,0, 659,784,523,587, 659,0,0,0, 698,698,698,698, 698,659,659,659, 784,784,698,587, 523,0,392,0];
+        const bossMel  = [440,523,659,587, 523,440,392,440, 440,523,659,784, 880,784,659,587];
+        const bassLine = [130,130,196,196, 174,174,196,196];
+        const tick = () => {
+          if (this.ctx && !this.muted) {
+            const s = this.step;
+            if (this.mode === 'boss') {
+              const n = bossMel[s % bossMel.length];
+              this.playTone(n, 0.13, 'sawtooth', 0.055);
+              this.playTone(n / 4, 0.15, 'square', 0.06);
+              if (s % 2 === 0) this.playNoise(0.04, 0.035); // sleigh bell hi-hat
+              if (player.weapon === 4 && s % 2 === 1) this.playTone(n * 2, 0.08, 'triangle', 0.045); // Super Yo-Yo solo!
+            } else if (this.mode === 'level') {
+              const n = levelMel[s % levelMel.length];
+              if (n > 0) this.playTone(n, 0.14, 'triangle', 0.06);
+              if (s % 2 === 0) this.playTone(bassLine[Math.floor(s / 2) % bassLine.length], 0.18, 'sine', 0.06);
+              if (s % 2 === 1) this.playNoise(0.035, 0.025); // jingle snare
+            } else {
+              // Cozy menu chimes
+              const cozy = [523, 659, 784, 1046, 784, 659];
+              if (s % 2 === 0) this.playTone(cozy[(s / 2) % cozy.length], 0.35, 'sine', 0.04);
+            }
+            this.step++;
+          }
+          const tempo = this.mode === 'boss' ? 145 : (this.mode === 'level' ? 175 : 260);
+          this.timer = setTimeout(tick, tempo);
+        };
+        tick();
+      }
+    }
+    const audio = new HolidayAudio();
+
+    // =========================================================
+    // 2. LEADERBOARD (LOCAL STORAGE)
+    // =========================================================
+    const SCORE_KEY = 'silent_rat_scores_v1';
+    function getScores() {
+      const saved = localStorage.getItem(SCORE_KEY);
+      if (saved) return JSON.parse(saved);
+      return [
+        { name: 'ABR', score: 12000, rank: 'A', ending: 'Tinsel Queen' },
+        { name: 'CAL', score: 9200,  rank: 'A', ending: 'Double Agent' },
+        { name: 'JAC', score: 6800,  rank: 'B', ending: 'Gadget Pro' },
+        { name: 'HEI', score: 5400,  rank: 'B', ending: 'Cocoa Champ' },
+      ];
+    }
+    function saveScore(name, score, rank, ending) {
+      const list = getScores();
+      list.push({ name: (name || 'CAN').toUpperCase().slice(0, 3), score, rank, ending });
+      list.sort((a, b) => b.score - a.score);
+      localStorage.setItem(SCORE_KEY, JSON.stringify(list.slice(0, 7)));
+      renderScores();
+    }
+    function renderScores() {
+      const tbody = document.getElementById('menu-scores');
+      tbody.innerHTML = getScores().map((s, i) =>
+        `<tr><td>${i + 1}</td><td><b>${s.name}</b></td><td style="color:#ffd166;">${s.score.toLocaleString()}</td><td><b>${s.rank}</b></td><td>${s.ending}</td></tr>`
+      ).join('');
+    }
+    renderScores();
+
+    // =========================================================
+    // 3. THREE.JS SCENE & BLOOM GRAPHICS SETUP
+    // =========================================================
+    const container = document.getElementById('game-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x091128);
+    scene.fog = new THREE.FogExp2(0x091128, 0.017);
+
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 15, 17);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    // Unreal-style Bloom Post-Processing (with safe fallback)
+    let composer = null;
+    try {
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      const bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(window.innerWidth, window.innerHeight),
+        0.55, 0.45, 0.72
+      );
+      composer.addPass(bloomPass);
+    } catch (e) {
+      composer = null;
+    }
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0x9ec5ff, 0x1a1030, 0.9);
+    scene.add(hemiLight);
+    const dirLight = new THREE.DirectionalLight(0xfff1d6, 1.35);
+    dirLight.position.set(16, 28, 14);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    dirLight.shadow.camera.left = -28; dirLight.shadow.camera.right = 28;
+    dirLight.shadow.camera.top = 28; dirLight.shadow.camera.bottom = -28;
+    scene.add(dirLight);
+
+    const levelGroup = new THREE.Group();
+    scene.add(levelGroup);
+
+    // Falling 3D Snow Particles
+    const snowCount = 550;
+    const snowGeo = new THREE.BufferGeometry();
+    const snowPos = new Float32Array(snowCount * 3);
+    for (let i = 0; i < snowCount; i++) {
+      snowPos[i * 3] = (Math.random() - 0.5) * 60;
+      snowPos[i * 3 + 1] = Math.random() * 24;
+      snowPos[i * 3 + 2] = (Math.random() - 0.5) * 60;
+    }
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+    const snowMat = new THREE.PointsMaterial({ color: 0xe8f6ff, size: 0.22, transparent: true, opacity: 0.85 });
+    const snowPoints = new THREE.Points(snowGeo, snowMat);
+    scene.add(snowPoints);
+
+    // =========================================================
+    // 4. 3D CHARACTER BUILDERS (CANRAT, FAMILY, ENEMIES, ABRAT)
+    // =========================================================
+    function buildRatMesh({ bodyColor, accentColor, scale = 1, hat = 'santa', glasses = false, crown = false }) {
+      const g = new THREE.Group();
+      const fur = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.55, metalness: 0.1 });
+      const pink = new THREE.MeshStandardMaterial({ color: 0xff9eb5, roughness: 0.4 });
+      const acc = new THREE.MeshStandardMaterial({ color: accentColor, emissive: accentColor, emissiveIntensity: 0.45, roughness: 0.3 });
+
+      // Body
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.65, 16, 16), fur);
+      body.scale.set(0.95, 0.85, 1.25); body.position.y = 0.65; body.castShadow = true;
+      g.add(body);
+
+      // Head & Snout
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 16), fur);
+      head.position.set(0, 1.15, 0.48); head.castShadow = true;
+      g.add(head);
+      const snout = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.5, 12), fur);
+      snout.rotation.x = Math.PI / 2; snout.position.set(0, 1.08, 0.92);
+      g.add(snout);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), pink);
+      nose.position.set(0, 1.08, 1.18);
+      g.add(nose);
+
+      // Big Round Rat Ears
+      [-0.38, 0.38].forEach(x => {
+        const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.08, 16), fur);
+        ear.rotation.x = Math.PI / 2; ear.position.set(x, 1.5, 0.35);
+        g.add(ear);
+        const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.09, 12), pink);
+        inner.rotation.x = Math.PI / 2; inner.position.set(x, 1.5, 0.36);
+        g.add(inner);
+      });
+
+      // Eyes
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: crown ? 0xff00aa : 0x000000, emissiveIntensity: 1.5 });
+      [-0.18, 0.18].forEach(x => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), eyeMat);
+        eye.position.set(x, 1.24, 0.84);
+        g.add(eye);
+      });
+
+      // Scarf / Collar
+      const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.1, 10, 20), acc);
+      scarf.rotation.x = Math.PI / 2; scarf.position.set(0, 0.95, 0.2);
+      g.add(scarf);
+
+      // Tail
+      const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.1, 1.35, 10), pink);
+      tail.rotation.x = -Math.PI / 2.6; tail.position.set(0, 0.45, -1.05);
+      g.add(tail);
+
+      // Santa Hat
+      if (hat === 'santa') {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.72, 14), new THREE.MeshStandardMaterial({ color: 0xe6192e, emissive: 0x550008 }));
+        cone.position.set(0, 1.82, 0.42); cone.rotation.x = -0.2; g.add(cone);
+        const trim = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.09, 10, 18), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+        trim.rotation.x = Math.PI / 2; trim.position.set(0, 1.52, 0.46); g.add(trim);
+        const pom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.4 }));
+        pom.position.set(0, 2.18, 0.34); g.add(pom);
+      }
+
+      // Secret Agent Visor (CalRat)
+      if (glasses) {
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.18), new THREE.MeshStandardMaterial({ color: 0x00f5d4, emissive: 0x00f5d4, emissiveIntensity: 1.2 }));
+        visor.position.set(0, 1.25, 0.88); g.add(visor);
+      }
+
+      // Boss Crown (Abrat)
+      if (crown) {
+        const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.36, 6), new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffaa00, emissiveIntensity: 0.9, metalness: 0.8, roughness: 0.2 }));
+        ring.position.set(0, 1.72, 0.48); g.add(ring);
+      }
+
+      g.scale.setScalar(scale);
+      return g;
+    }
+
+    function buildEnemyMesh(type) {
+      const g = new THREE.Group();
+      if (type === 'nutcracker') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.4, 0.7), new THREE.MeshStandardMaterial({ color: 0xd90429, roughness: 0.4 }));
+        body.position.y = 0.85; body.castShadow = true; g.add(body);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.65), new THREE.MeshStandardMaterial({ color: 0xffdab9 }));
+        head.position.y = 1.85; g.add(head);
+        const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.7, 12), new THREE.MeshStandardMaterial({ color: 0x1b263b, emissive: 0xffd166, emissiveIntensity: 0.2 }));
+        hat.position.y = 2.45; g.add(hat);
+      } else if (type === 'snowman') {
+        const mat = new THREE.MeshStandardMaterial({ color: 0xdff6ff, emissive: 0x1e6091, emissiveIntensity: 0.25 });
+        const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.68, 14, 14), mat); b1.position.y = 0.68; b1.castShadow = true; g.add(b1);
+        const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 14), mat); b2.position.y = 1.55; g.add(b2);
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.45, 8), new THREE.MeshStandardMaterial({ color: 0xff7b00, emissive: 0xff5500, emissiveIntensity: 0.6 }));
+        nose.rotation.x = Math.PI / 2; nose.position.set(0, 1.55, 0.55); g.add(nose);
+      } else if (type === 'gingerbread') {
+        const mat = new THREE.MeshStandardMaterial({ color: 0x9c5a27, emissive: 0x4a2008, emissiveIntensity: 0.3 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.5, 0.5), mat); body.position.y = 0.9; body.castShadow = true; g.add(body);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.52, 12, 12), mat); head.position.y = 1.95; g.add(head);
+        const btn = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshStandardMaterial({ color: 0x00ff88, emissive: 0x00ff88, emissiveIntensity: 1.2 }));
+        btn.position.set(0, 1.1, 0.28); g.add(btn);
+      } else {
+        // Frost Drone Ornament
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.65, 16, 16), new THREE.MeshStandardMaterial({ color: 0x00d2ff, emissive: 0x0099ff, emissiveIntensity: 0.9, metalness: 0.7, roughness: 0.15 }));
+        orb.position.y = 1.6; orb.castShadow = true; g.add(orb);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.06, 8, 24), new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffaa00, emissiveIntensity: 1.2 }));
+        ring.rotation.x = Math.PI / 2; ring.position.y = 1.6; g.add(ring);
+      }
+      return g;
+    }
+
+    // =========================================================
+    // 5. GAME STATE, WEAPONS & UPGRADES
+    // =========================================================
+    const WEAPONS = [
+      { id: 0, name: 'Christmas Toffee', cost: 0,   cd: 0.34, dmg: 24, desc: 'Sticky caramel-chocolate bombs! Splash damage + slows enemies.' },
+      { id: 1, name: 'Chess Board',      cost: 35,  cd: 0.52, dmg: 44, desc: 'Heavy board slam launching an explosive 3D wave of Rooks & Knights!' },
+      { id: 2, name: 'Mark Rober Gun',   cost: 65,  cd: 0.11, dmg: 15, desc: 'Over-engineered glitter hydro-cannon! Rapid stream + huge knockback.' },
+      { id: 3, name: 'Christmas Tree',   cost: 95,  cd: 0.65, dmg: 55, desc: '360° lit pine tornado firing explosive glowing ornaments all around!' },
+      { id: 4, name: 'Super Yo-Yo',      cost: 160, cd: 0.28, dmg: 78, desc: 'MYTHIC WEAPON! Blazing plasma boomerang + neon shockwave ring!' },
+    ];
+
+    const player = {
+      mesh: buildRatMesh({ bodyColor: 0x8d99ae, accentColor: 0x2ec4b6, scale: 1.0, hat: 'santa' }),
+      hp: 100, maxHp: 100,
+      mints: 0, score: 0, combo: 1, comboTimer: 0,
+      speedLvl: 0, dmgLvl: 0, hpLvl: 0, rateLvl: 0, calLvl: 0,
+      unlocked: [true, false, false, false, false],
+      weapon: 0,
+      vy: 0, grounded: true,
+      dashCd: 0, dashTime: 0, attackCd: 0, invuln: 0,
+      stashesFound: 0,
+      bossHitWithNonToffee: false,
+      aimDir: new THREE.Vector3(0, 0, -1),
+      dir: new THREE.Vector3(0, 0, -1),
+    };
+    scene.add(player.mesh);
+
+    // Player neon glow light
+    const playerLight = new THREE.PointLight(0x48dbfb, 1.5, 9);
+    playerLight.position.set(0, 2, 0);
+    player.mesh.add(playerLight);
+
+    let state = 'MENU';
+    let currentLevel = 1;
+    let enemies = [];
+    let projectiles = [];
+    let enemyProjs = [];
+    let particles = [];
+    let pickups = [];
+    let obstacles = [];
+    let lasers = [];
+    let npcs = [];
+    let boss = null;
+    let screenShake = 0;
+    let calratAssistTimer = 0;
+    let levelTime = 0;
+
+    // =========================================================
+    // 6. INPUT HANDLING
+    // =========================================================
+    const keys = {};
+    let mouseDown = false;
+    const mouseNDC = new THREE.Vector2(0, 0);
+    const raycaster = new THREE.Raycaster();
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (state !== 'PLAYING') return;
+      if (k === ' ' && player.grounded) { player.vy = 10.5; player.grounded = false; }
+      if (k === 'shift' && player.dashCd <= 0) triggerDash();
+      if (['1','2','3','4','5'].includes(k)) selectWeapon(parseInt(k) - 1);
+    });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+    window.addEventListener('mousemove', e => {
+      mouseNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouseNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    });
+    window.addEventListener('mousedown', e => { if (e.button === 0 && state === 'PLAYING') mouseDown = true; });
+    window.addEventListener('mouseup', () => { mouseDown = false; });
+
+    document.querySelectorAll('.w-slot').forEach(el => {
+      el.addEventListener('click', () => selectWeapon(parseInt(el.dataset.w)));
+    });
+
+    function selectWeapon(idx) {
+      if (!player.unlocked[idx]) return;
+      player.weapon = idx;
+      updateWeaponBar();
+    }
+    function updateWeaponBar() {
+      document.querySelectorAll('.w-slot').forEach((el, i) => {
+        el.classList.toggle('locked', !player.unlocked[i]);
+        el.classList.toggle('active', player.weapon === i);
+      });
+    }
+
+    function triggerDash() {
+      const cdBase = Math.max(0.65, 1.5 - player.speedLvl * 0.22);
+      player.dashCd = cdBase;
+      player.dashTime = 0.18;
+      player.invuln = Math.max(player.invuln, 0.25);
+      audio.sfx('dash');
+      spawnBurst(player.mesh.position, 0x00f5d4, 14, 6);
+    }
+
+    // =========================================================
+    // 7. DIALOGUE & PARTICLES
+    // =========================================================
+    let toastTimer = null;
+    function showDialogue(speaker, text, ms = 4200) {
+      const el = document.getElementById('dialogue');
+      el.innerHTML = `<strong>${speaker}:</strong> ${text}`;
+      el.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.opacity = '0'; }, ms);
+    }
+
+    function spawnBurst(pos, color, count = 14, speed = 8) {
+      const geo = new THREE.SphereGeometry(0.16, 6, 6);
+      const mat = new THREE.MeshBasicMaterial({ color });
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.copy(pos).add(new THREE.Vector3(0, 0.8, 0));
+        const a = Math.random() * Math.PI * 2;
+        const v = new THREE.Vector3(Math.cos(a) * (0.4 + Math.random()), 0.5 + Math.random() * 1.1, Math.sin(a) * (0.4 + Math.random())).multiplyScalar(speed);
+        levelGroup.add(m);
+        particles.push({ mesh: m, vel: v, life: 0.45 + Math.random() * 0.35 });
+      }
+    }
+
+    function spawnRing(pos, color, maxRadius = 5) {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.3, 0.65, 28),
+        new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(pos.x, 0.15, pos.z);
+      levelGroup.add(ring);
+      particles.push({ mesh: ring, vel: new THREE.Vector3(), life: 0.35, isRing: true, maxRadius, age: 0 });
+    }
+
+    // =========================================================
+    // 8. LEVEL BUILDER (4 UNIQUE 3D CHRISTMAS ARENAS)
+    // =========================================================
+    function clearLevel() {
+      while (levelGroup.children.length) levelGroup.remove(levelGroup.children[0]);
+      enemies = []; projectiles = []; enemyProjs = []; particles = [];
+      pickups = []; obstacles = []; lasers = []; npcs = []; boss = null;
+      document.getElementById('boss-hud').style.display = 'none';
+    }
+
+    function addGiftBox(x, z, w, h, d, color, ribbonColor) {
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.35 })
+      );
+      box.position.set(x, h / 2, z); box.castShadow = true; box.receiveShadow = true;
+      levelGroup.add(box);
+      const rib = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.08, h + 0.06, d * 0.22),
+        new THREE.MeshStandardMaterial({ color: ribbonColor, emissive: ribbonColor, emissiveIntensity: 0.4 })
+      );
+      rib.position.copy(box.position); levelGroup.add(rib);
+      obstacles.push({ x, z, hw: w / 2 + 0.55, hd: d / 2 + 0.55 });
+    }
+
+    function addChristmasTreeProp(x, z, scale = 1) {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 1.2, 8), new THREE.MeshStandardMaterial({ color: 0x5c3a21 }));
+      trunk.position.y = 0.6; g.add(trunk);
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x0b6e4f, roughness: 0.6 });
+      [1.8, 3.0, 4.0].forEach((y, i) => {
+        const c = new THREE.Mesh(new THREE.ConeGeometry(1.9 - i * 0.45, 1.8, 10), leafMat);
+        c.position.y = y; c.castShadow = true; g.add(c);
+      });
+      const star = new THREE.Mesh(new THREE.DodecahedronGeometry(0.38), new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffcc00, emissiveIntensity: 1.5 }));
+      star.position.y = 5.1; g.add(star);
+      g.position.set(x, 0, z); g.scale.setScalar(scale);
+      levelGroup.add(g);
+    }
+
+    function spawnPickup(x, z, kind, note = '') {
+      let mesh;
+      if (kind === 'mint') {
+        mesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.36, 0.36, 0.14, 14),
+          new THREE.MeshStandardMaterial({ color: 0xff4d6d, emissive: 0xff2a55, emissiveIntensity: 0.8 })
+        );
+        mesh.rotation.x = Math.PI / 2;
+      } else if (kind === 'heal') {
+        mesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.38, 0.32, 0.55, 12),
+          new THREE.MeshStandardMaterial({ color: 0x38ef7d, emissive: 0x00ff88, emissiveIntensity: 0.9 })
+        );
+      } else if (kind === 'stash') {
+        mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, 0.95, 0.95),
+          new THREE.MeshStandardMaterial({ color: 0x00f5d4, emissive: 0x00f5d4, emissiveIntensity: 1.2 })
+        );
+      } else if (kind === 'yoyo_drop') {
+        mesh = new THREE.Mesh(
+          new THREE.TorusGeometry(0.55, 0.2, 12, 24),
+          new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xff9f1c, emissiveIntensity: 2.0 })
+        );
+      }
+      mesh.position.set(x, 0.7, z);
+      levelGroup.add(mesh);
+      pickups.push({ mesh, kind, note, baseY: 0.7 });
+    }
+
+    function spawnEnemy(type, x, z, hpMult = 1) {
+      const mesh = buildEnemyMesh(type);
+      mesh.position.set(x, 0, z);
+      levelGroup.add(mesh);
+      const stats = {
+        nutcracker:  { hp: 55,  spd: 4.3, dmg: 12, range: 1.7, shoots: false, pts: 180 },
+        snowman:     { hp: 70,  spd: 3.4, dmg: 14, range: 11,  shoots: true,  pts: 240 },
+        gingerbread: { hp: 115, spd: 3.8, dmg: 18, range: 2.0, shoots: false, pts: 300 },
+        drone:       { hp: 80,  spd: 5.2, dmg: 15, range: 13,  shoots: true,  pts: 320 },
+      }[type];
+      enemies.push({
+        type, mesh,
+        hp: Math.round(stats.hp * hpMult), maxHp: Math.round(stats.hp * hpMult),
+        spd: stats.spd, dmg: stats.dmg, range: stats.range, shoots: stats.shoots, pts: stats.pts,
+        cd: 1.0 + Math.random(), slowTimer: 0, flashTimer: 0
+      });
+    }
+
+    function loadLevel(lvl) {
+      clearLevel();
+      currentLevel = lvl;
+      levelTime = 0;
+      calratAssistTimer = 6;
+      player.mesh.position.set(0, 0, 14);
+      player.vy = 0; player.grounded = true;
+      player.hp = player.maxHp;
+      player.bossHitWithNonToffee = false;
+
+      const themes = {
+        1: { name: 'LVL 1: Gift-Wrap Living Room', floor: 0x162447, fog: 0x0b1530, accent: 0xff4d6d },
+        2: { name: 'LVL 2: Fireplace & Mantle',     floor: 0x2b1216, fog: 0x1a090d, accent: 0xff9f1c },
+        3: { name: 'LVL 3: Laser-Grid Workshop',    floor: 0x0c2431, fog: 0x06131c, accent: 0x00f5d4 },
+        4: { name: 'LVL 4: Abrat\'s Tinsel Throne', floor: 0x1f0c36, fog: 0x120624, accent: 0xff00c8 },
+      };
+      const t = themes[lvl];
+      scene.background.setHex(t.fog);
+      scene.fog.color.setHex(t.fog);
+      document.getElementById('level-label').textContent = t.name;
+
+      // Reflective 3D Floor + Glowing Grid
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(44, 44),
+        new THREE.MeshStandardMaterial({ color: t.floor, roughness: 0.28, metalness: 0.45 })
+      );
+      floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+      levelGroup.add(floor);
+      const grid = new THREE.GridHelper(44, 22, t.accent, 0x263859);
+      grid.position.y = 0.02; levelGroup.add(grid);
+
+      // Glowing Arena Border Rails
+      const railMat = new THREE.MeshStandardMaterial({ color: t.accent, emissive: t.accent, emissiveIntensity: 0.8 });
+      [[-22,0,0.4,44],[22,0,0.4,44],[0,-22,44,0.4],[0,22,44,0.4]].forEach(([x,z,w,d]) => {
+        const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.8, d), railMat);
+        r.position.set(x, 0.4, z); levelGroup.add(r);
+      });
+
+      // Corner Christmas Trees
+      [[-19,-19],[19,-19],[-19,19],[19,19]].forEach(([x,z]) => addChristmasTreeProp(x, z, 1.15));
+
+      if (lvl === 1) {
+        audio.mode = 'level';
+        addGiftBox(-8, 2, 3.2, 2.6, 3.2, 0xe63946, 0xffd166);
+        addGiftBox(8, -4, 3.6, 3.0, 3.0, 0x2a9d8f, 0xffffff);
+        addGiftBox(0, -10, 4.0, 2.2, 2.5, 0x457b9d, 0xff4d6d);
+        // HeidRat NPC
+        const heid = buildRatMesh({ bodyColor: 0xc9ada7, accentColor: 0xffd166, scale: 1.1, hat: 'santa' });
+        heid.position.set(-14, 0, 13); levelGroup.add(heid);
+        npcs.push({ mesh: heid, name: 'HeidRat', used: false, action: () => {
+          player.hp = player.maxHp; audio.sfx('stash');
+          showDialogue('HeidRat (Heidi)', 'Grab some hot cocoa, Cannon! Full health restored — go teach your sister a lesson!');
+        }});
+        // CalRat Stash #1
+        spawnPickup(16, -15, 'stash', 'CalRat Note #1: "Shh! Abigail thinks I\'m guarding the living room. Take these Peppermints!"');
+        // Enemies
+        spawnEnemy('nutcracker', -6, -6); spawnEnemy('nutcracker', 6, -8);
+        spawnEnemy('nutcracker', 0, -14); spawnEnemy('snowman', -12, -10);
+        spawnEnemy('snowman', 12, -2);
+        showDialogue('HeidRat (Heidi)', 'Abrat locked the presents at the top of the Mega-Tree! Walk over to me if you need cocoa healing!');
+      } else if (lvl === 2) {
+        audio.mode = 'level';
+        addGiftBox(-10, -2, 3.5, 2.5, 3.5, 0xff6b35, 0xffd166);
+        addGiftBox(10, -2, 3.5, 2.5, 3.5, 0x9b2226, 0xffd166);
+        addGiftBox(0, 4, 3.2, 2.0, 3.2, 0xbb3e03, 0xffffff);
+        // JaceRat NPC
+        const jace = buildRatMesh({ bodyColor: 0x6c757d, accentColor: 0x3a86ff, scale: 1.15, hat: 'none' });
+        jace.position.set(14, 0, 12); levelGroup.add(jace);
+        npcs.push({ mesh: jace, name: 'JaceRat', used: false, action: () => {
+          player.mints += 20; audio.sfx('stash');
+          enemies.forEach(e => { e.hp -= 30; spawnBurst(e.mesh.position, 0xff9f1c, 16, 10); });
+          showDialogue('JaceRat (Jason)', 'Setting off my homemade Christmas fireworks! Here\'s +20 Peppermints for the Mark Rober Water Gun!');
+        }});
+        spawnPickup(-16, -16, 'stash', 'CalRat Note #2: "I loosened the screws on Abigail\'s Frost-Drones. You got this, CanRat!"');
+        spawnEnemy('gingerbread', -7, -10, 1.1); spawnEnemy('gingerbread', 7, -10, 1.1);
+        spawnEnemy('drone', 0, -15, 1.1); spawnEnemy('drone', -14, -4, 1.1);
+        spawnEnemy('snowman', 13, -12, 1.1); spawnEnemy('nutcracker', 0, -4, 1.1);
+        showDialogue('JaceRat (Jason)', 'Welcome to the Fireplace Gauntlet! Come tag my gadget bench on the right for a firework distraction!');
+      } else if (lvl === 3) {
+        audio.mode = 'level';
+        addGiftBox(-7, 4, 2.8, 3.2, 2.8, 0x00b4d8, 0xffffff);
+        addGiftBox(7, -6, 2.8, 3.2, 2.8, 0x7209b7, 0x00f5d4);
+        // Sweeping Security Lasers (CalRat hacks them off periodically!)
+        [-8, 2].forEach((z, idx) => {
+          const beam = new THREE.Mesh(
+            new THREE.BoxGeometry(36, 0.35, 0.35),
+            new THREE.MeshStandardMaterial({ color: 0xff0044, emissive: 0xff0044, emissiveIntensity: 2.0 })
+          );
+          beam.position.set(0, 1.0, z);
+          levelGroup.add(beam);
+          lasers.push({ mesh: beam, baseZ: z, phase: idx * Math.PI, hacked: false, hackTimer: 0 });
+        });
+        // CalRat NPC
+        const cal = buildRatMesh({ bodyColor: 0x4a5759, accentColor: 0x00f5d4, scale: 1.05, hat: 'none', glasses: true });
+        cal.position.set(-15, 0, 12); levelGroup.add(cal);
+        npcs.push({ mesh: cal, name: 'CalRat', used: false, action: () => {
+          lasers.forEach(l => { l.hacked = true; l.hackTimer = 9; });
+          audio.sfx('stash');
+          showDialogue('CalRat (Caleb)', 'Whoops, "accidentally" unplugged Abigail\'s lasers for 9 seconds! Go wreck her workshop!');
+        }});
+        spawnPickup(16, -16, 'stash', 'CalRat Note #3: "Final secret stash! Save your Peppermints — Abrat\'s Throne is next!"');
+        spawnEnemy('drone', -10, -14, 1.25); spawnEnemy('drone', 10, -14, 1.25);
+        spawnEnemy('gingerbread', 0, -12, 1.25); spawnEnemy('gingerbread', -12, -2, 1.25);
+        spawnEnemy('snowman', 12, 2, 1.25); spawnEnemy('nutcracker', -4, -6, 1.25);
+        spawnEnemy('nutcracker', 4, -6, 1.25);
+        showDialogue('CalRat (Caleb)', 'Psst! Walk over to me on the left and I\'ll "accidentally" shut down Abrat\'s red security lasers!');
+      } else if (lvl === 4) {
+        audio.mode = 'boss';
+        // Giant Glowing Center Tree Backdrop
+        addChristmasTreeProp(0, -19, 2.2);
+        // Spawn ABRAT FINAL BOSS!
+        const abratMesh = buildRatMesh({ bodyColor: 0xf4a261, accentColor: 0xff00c8, scale: 2.35, hat: 'none', crown: true });
+        abratMesh.position.set(0, 0, -11);
+        levelGroup.add(abratMesh);
+        const shieldMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(2.8, 20, 20),
+          new THREE.MeshBasicMaterial({ color: 0xff00e5, wireframe: true, transparent: true, opacity: 0 })
+        );
+        shieldMesh.position.y = 1.8;
+        abratMesh.add(shieldMesh);
+
+        boss = {
+          mesh: abratMesh, shieldMesh,
+          hp: 950, maxHp: 950, phase: 1,
+          shieldActive: false, calratHelped: false,
+          atkTimer: 1.5, dashTimer: 4.0, flashTimer: 0
+        };
+        document.getElementById('boss-hud').style.display = 'block';
+        document.getElementById('boss-bar').style.width = '100%';
+        document.getElementById('boss-title').textContent = '👑 ABRAT — QUEEN OF THE TINSEL THRONE (PHASE 1)';
+        showDialogue('Abrat (Abigail)', 'You actually made it up here, Cannon?! Christmas Eve is MINE! Nobody beats the Big Sister!');
+      }
+      updateHUD();
+    }
+
+    // =========================================================
+    // 9. WEAPON FIRING & COMBAT
+    // =========================================================
+    function fireWeapon() {
+      const w = WEAPONS[player.weapon];
+      const rateMult = Math.max(0.45, 1 - player.rateLvl * 0.14);
+      const dmgMult = 1 + player.dmgLvl * 0.25;
+      player.attackCd = w.cd * rateMult;
+      const dmg = Math.round(w.dmg * dmgMult);
+      const pos = player.mesh.position.clone().add(new THREE.Vector3(0, 0.9, 0));
+      const dir = player.aimDir.clone().normalize();
+
+      if (w.id === 0) {
+        // CHRISTMAS TOFFEE (Sticky Splash Bomb)
+        audio.sfx('toffee');
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.42), new THREE.MeshStandardMaterial({ color: 0xd48c3b, emissive: 0x8b4513, emissiveIntensity: 0.7 }));
+        m.position.copy(pos); levelGroup.add(m);
+        projectiles.push({ mesh: m, vel: dir.multiplyScalar(22), dmg, kind: 'toffee', life: 1.2, splash: 3.4 });
+      } else if (w.id === 1) {
+        // CHESS BOARD (Tactical Wave of Rooks & Knights)
+        audio.sfx('chess');
+        spawnRing(player.mesh.position, 0xffffff, 4.5);
+        [-0.25, 0, 0.25].forEach(ang => {
+          const d = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), ang);
+          const m = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.75, 8), new THREE.MeshStandardMaterial({ color: ang === 0 ? 0xffd166 : 0xffffff, emissive: 0x48dbfb, emissiveIntensity: 0.9 }));
+          m.position.copy(pos); levelGroup.add(m);
+          projectiles.push({ mesh: m, vel: d.multiplyScalar(24), dmg, kind: 'chess', life: 0.9, knock: 5 });
+        });
+      } else if (w.id === 2) {
+        // MARK ROBER WATER GUN (High-Pressure Glitter Hydro Stream)
+        audio.sfx('water');
+        const spread = (Math.random() - 0.5) * 0.12;
+        const d = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spread);
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00ffff, emissiveIntensity: 1.6 }));
+        m.position.copy(pos); levelGroup.add(m);
+        projectiles.push({ mesh: m, vel: d.multiplyScalar(32), dmg, kind: 'water', life: 0.65, knock: 3.2 });
+      } else if (w.id === 3) {
+        // CHRISTMAS TREE (360° Lit Ornament Tornado)
+        audio.sfx('tree');
+        spawnRing(player.mesh.position, 0x2ec4b6, 6.2);
+        const colors = [0xff0044, 0xffd166, 0x00ff88, 0x00d2ff];
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          const d = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+          const c = colors[i % colors.length];
+          const m = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.4 }));
+          m.position.copy(pos); levelGroup.add(m);
+          projectiles.push({ mesh: m, vel: d.multiplyScalar(19), dmg: Math.round(dmg * 0.72), kind: 'tree', life: 0.7, splash: 2.0 });
+        }
+      } else if (w.id === 4) {
+        // THE SUPER YO-YO (Mythic Plasma Boomerang + Shockwave!)
+        audio.sfx('yoyo');
+        const m = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.16, 10, 20), new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xff007f, emissiveIntensity: 2.0 }));
+        m.rotation.x = Math.PI / 2;
+        m.position.copy(pos); levelGroup.add(m);
+        projectiles.push({ mesh: m, vel: dir.multiplyScalar(30), dmg, kind: 'yoyo', life: 0.85, age: 0, pierce: true, hitSet: new Set() });
+        spawnRing(player.mesh.position, 0xffd166, 3.8);
+      }
+    }
+
+    function damageEnemy(e, amount, kind, knockDir = null) {
+      e.hp -= amount;
+      e.flashTimer = 0.12;
+      audio.sfx('hit');
+      if (kind === 'toffee') e.slowTimer = 3.2;
+      if (knockDir) e.mesh.position.addScaledVector(knockDir, 1.4);
+      spawnBurst(e.mesh.position, kind === 'toffee' ? 0xd48c3b : 0xffd166, 8, 6);
+      if (e.hp <= 0) {
+        levelGroup.remove(e.mesh);
+        player.score += Math.round(e.pts * player.combo);
+        player.combo = Math.min(8, +(player.combo + 0.5).toFixed(1));
+        player.comboTimer = 4.0;
+        spawnBurst(e.mesh.position, 0xff4d6d, 18, 9);
+        // Drop Golden Peppermints
+        const drops = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < drops; i++) {
+          spawnPickup(e.mesh.position.x + (Math.random() - 0.5) * 2, e.mesh.position.z + (Math.random() - 0.5) * 2, 'mint');
+        }
+        return true;
+      }
+      return false;
+    }
+
+    function damageBoss(amount, kind) {
+      if (!boss) return;
+      if (kind !== 'toffee') player.bossHitWithNonToffee = true;
+      const mult = boss.shieldActive ? 0.2 : 1.0;
+      boss.hp -= Math.round(amount * mult);
+      boss.flashTimer = 0.1;
+      screenShake = Math.max(screenShake, 0.18);
+      audio.sfx('hit');
+      spawnBurst(boss.mesh.position, boss.shieldActive ? 0xff00e5 : 0xffd166, 10, 8);
+
+      const pct = Math.max(0, boss.hp / boss.maxHp);
+      document.getElementById('boss-bar').style.width = `${pct * 100}%`;
+
+      // Phase 2 Trigger: Fairy-Light Shield + CalRat Double-Agent Reveal!
+      if (boss.phase === 1 && pct <= 0.66) {
+        boss.phase = 2;
+        boss.shieldActive = true;
+        boss.shieldMesh.material.opacity = 0.7;
+        document.getElementById('boss-title').textContent = '👑 ABRAT — FAIRY-LIGHT SHIELD ACTIVE! (PHASE 2)';
+        showDialogue('Abrat (Abigail)', 'Ha! Good luck breaking my Fairy-Light Shield, little bro! Caleb, guard the power switch!');
+        setTimeout(() => {
+          if (!boss || state !== 'PLAYING') return;
+          boss.shieldActive = false;
+          boss.shieldMesh.material.opacity = 0;
+          boss.calratHelped = true;
+          audio.sfx('stash');
+          spawnBurst(boss.mesh.position, 0x00f5d4, 30, 12);
+          spawnPickup(0, 6, 'yoyo_drop');
+          spawnPickup(-5, 6, 'heal');
+          document.getElementById('boss-title').textContent = '👑 ABRAT — SHIELD HACKED BY CALRAT! (PHASE 2)';
+          showDialogue('CalRat (Caleb)', 'Oops, cut the breaker! Catch the SUPER YO-YO in the middle, Cannon — I\'m on YOUR team!', 5500);
+        }, 2600);
+      }
+
+      // Phase 3 Trigger
+      if (boss.phase === 2 && pct <= 0.33) {
+        boss.phase = 3;
+        document.getElementById('boss-title').textContent = '👑 ABRAT — FULL BLIZZARD RAGE! (FINAL PHASE)';
+        showDialogue('Abrat (Abigail)', 'CALEB?! YOU TRAITOR!! Fine — feel the wrath of a thousand exploding ornaments!');
+        spawnPickup(6, 8, 'heal');
+      }
+
+      // Victory!
+      if (boss.hp <= 0) {
+        spawnBurst(boss.mesh.position, 0xffd166, 55, 15);
+        levelGroup.remove(boss.mesh);
+        player.score += 5000;
+        boss = null;
+        triggerVictory();
+      }
+    }
+
+    function hurtPlayer(dmg) {
+      if (player.invuln > 0 || state !== 'PLAYING') return;
+      player.hp -= dmg;
+      player.invuln = 0.7;
+      player.combo = 1;
+      screenShake = 0.4;
+      audio.sfx('hurt');
+      spawnBurst(player.mesh.position, 0xff3b5c, 14, 7);
+      if (player.hp <= 0) {
+        player.hp = 0;
+        triggerDefeat();
+      }
+      updateHUD();
+    }
+
+    // =========================================================
+    // 10. SHOP & ENDINGS
+    // =========================================================
+    function openShop() {
+      state = 'SHOP';
+      audio.mode = 'menu';
+      document.getElementById('shop-overlay').classList.remove('hidden');
+      document.getElementById('shop-title').textContent = `WORKSHOP — BEFORE LEVEL ${currentLevel + 1}`;
+      renderShop();
+    }
+
+    function renderShop() {
+      document.getElementById('shop-mints').textContent = player.mints;
+      const items = [
+        ...WEAPONS.slice(1).map(w => ({
+          title: `Weapon: ${w.name}`,
+          desc: w.desc,
+          cost: w.cost,
+          owned: player.unlocked[w.id],
+          buy: () => { player.unlocked[w.id] = true; player.weapon = w.id; updateWeaponBar(); }
+        })),
+        { title: `⚡ Turbo Paws (Lv ${player.speedLvl + 1})`, desc: 'Move faster & shorter dash cooldown.', cost: 25 + player.speedLvl * 20, owned: player.speedLvl >= 4, buy: () => player.speedLvl++ },
+        { title: `💪 Rat Strength (Lv ${player.dmgLvl + 1})`, desc: '+25% damage on ALL weapons.', cost: 30 + player.dmgLvl * 25, owned: player.dmgLvl >= 4, buy: () => player.dmgLvl++ },
+        { title: `☕ Cocoa Armor (Lv ${player.hpLvl + 1})`, desc: '+30 Max HP from HeidRat\'s cocoa.', cost: 25 + player.hpLvl * 20, owned: player.hpLvl >= 4, buy: () => { player.hpLvl++; player.maxHp += 30; player.hp = player.maxHp; } },
+        { title: `⚙️ Gadget Overclock (Lv ${player.rateLvl + 1})`, desc: 'Faster firing speed from JaceRat.', cost: 30 + player.rateLvl * 25, owned: player.rateLvl >= 4, buy: () => player.rateLvl++ },
+        { title: `🕵️ CalRat Signal (Lv ${player.calLvl + 1})`, desc: 'CalRat drops secret mid-fight snacks & mints faster.', cost: 30 + player.calLvl * 20, owned: player.calLvl >= 3, buy: () => player.calLvl++ },
+      ];
+
+      const grid = document.getElementById('shop-items');
+      grid.innerHTML = '';
+      items.forEach(it => {
+        const div = document.createElement('div');
+        div.className = 'shop-item';
+        div.innerHTML = `<div><h4>${it.title}</h4><p>${it.desc}</p></div>`;
+        const btn = document.createElement('button');
+        btn.className = 'buy-btn';
+        if (it.owned) { btn.textContent = 'MAXED / OWNED'; btn.disabled = true; }
+        else {
+          btn.textContent = `BUY — 🍬 ${it.cost}`;
+          btn.disabled = player.mints < it.cost;
+          btn.onclick = () => {
+            if (player.mints >= it.cost) {
+              player.mints -= it.cost;
+              it.buy();
+              audio.sfx('stash');
+              renderShop();
+            }
+          };
+        }
+        div.appendChild(btn);
+        grid.appendChild(div);
+      });
+    }
+
+    function triggerVictory() {
+      state = 'VICTORY';
+      audio.mode = 'menu';
+      audio.sfx('stash');
+      const rank = player.score >= 13000 ? 'S' : (player.score >= 9000 ? 'A' : (player.score >= 6000 ? 'B' : 'C'));
+      let endingName = 'Holiday Truce';
+      let title = '🎄 ENDING: HOLIDAY TRUCE!';
+      let desc = 'CanRat rescued the presents! Abrat surrenders the Tinsel Throne and joins Christmas morning — though she\'s already muttering about "Operation: Easter Rat"...';
+
+      if (!player.bossHitWithNonToffee) {
+        endingName = 'Sticky Standoff';
+        title = '🍬 SECRET ENDING: THE STICKY STANDOFF!';
+        desc = 'Unbelievable! You defeated Abrat using ONLY Christmas Toffee! She\'s glued to her own throne, admits the toffee is actually delicious, and calls off the whole battle!';
+      } else if (player.stashesFound >= 3 && player.unlocked[4] && (rank === 'S' || rank === 'A')) {
+        endingName = 'Christmas Legend';
+        title = '🌟 TRUE ENDING: CHRISTMAS LEGEND!';
+        desc = 'With all 3 CalRat Stashes and the mythic Super Yo-Yo, CanRat shattered the Tinsel Throne! CalRat dramatically reveals his double-agent shades, HeidRat serves victory cocoa, and JaceRat lights up the sky with fireworks!';
+      }
+
+      showEndOverlay(title, desc, rank, endingName, false);
+    }
+
+    function triggerDefeat() {
+      state = 'DEFEAT';
+      audio.mode = 'menu';
+      showEndOverlay(
+        '🎁 COAL IN THE STOCKING!',
+        'Abrat wrapped CanRat inside a giant gift box! ("Nice try, little bro!") Good news: you keep all your Peppermints so you can upgrade and try again!',
+        'C', 'Gift-Wrapped', true
+      );
+    }
+
+    let pendingScore = null;
+    function showEndOverlay(title, desc, rank, endingName, isDefeat) {
+      document.getElementById('end-title').textContent = title;
+      document.getElementById('end-desc').textContent = desc;
+      document.getElementById('end-stats').textContent =
+        `Final Score: ${player.score.toLocaleString()}  |  Rank: ${rank}  |  CalRat Stashes: ${player.stashesFound}/3`;
+      document.getElementById('shop-retry-btn').classList.toggle('hidden', !isDefeat);
+      document.getElementById('save-score-wrap').classList.toggle('hidden', isDefeat);
+      document.getElementById('save-score-btn').disabled = false;
+      document.getElementById('save-score-btn').textContent = 'SAVE SCORE';
+      pendingScore = { score: player.score, rank, endingName };
+      document.getElementById('end-overlay').classList.remove('hidden');
+    }
+
+    function updateHUD() {
+      document.getElementById('hp-bar').style.width = `${(player.hp / player.maxHp) * 100}%`;
+      const dashPct = player.dashCd <= 0 ? 100 : Math.max(0, 100 - (player.dashCd / 1.5) * 100);
+      document.getElementById('dash-bar').style.width = `${dashPct}%`;
+      document.getElementById('mint-count').textContent = player.mints;
+      document.getElementById('score-count').textContent = player.score.toLocaleString();
+      document.getElementById('combo-count').textContent = player.combo;
+      document.getElementById('stash-text').textContent = `🕵️ CalRat Stashes: ${player.stashesFound}/3`;
+      document.getElementById('objective-text').textContent =
+        currentLevel < 4 ? `Enemies Remaining: ${enemies.length}` : 'Defeat Abrat on the Tinsel Throne!';
+    }
+
+    // =========================================================
+    // 11. MAIN GAME LOOP (60 FPS)
+    // =========================================================
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      // Snowfall always animates
+      const posArr = snowPoints.geometry.attributes.position.array;
+      for (let i = 0; i < snowCount; i++) {
+        posArr[i * 3 + 1] -= dt * (currentLevel === 4 ? 5.5 : 2.6);
+        if (posArr[i * 3 + 1] < 0) posArr[i * 3 + 1] = 24;
+      }
+      snowPoints.geometry.attributes.position.needsUpdate = true;
+
+      if (state === 'PLAYING') {
+        levelTime += dt;
+        if (player.comboTimer > 0) {
+          player.comboTimer -= dt;
+          if (player.comboTimer <= 0) player.combo = 1;
+        }
+        if (player.dashCd > 0) player.dashCd -= dt;
+        if (player.dashTime > 0) player.dashTime -= dt;
+        if (player.attackCd > 0) player.attackCd -= dt;
+        if (player.invuln > 0) player.invuln -= dt;
+
+        // Movement
+        const move = new THREE.Vector3(
+          (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0),
+          0,
+          (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0)
+        );
+        if (move.lengthSq() > 0) {
+          move.normalize();
+          player.dir.copy(move);
+          const baseSpd = 9.5 + player.speedLvl * 1.45;
+          const spd = player.dashTime > 0 ? baseSpd * 2.5 : baseSpd;
+          const nextX = THREE.MathUtils.clamp(player.mesh.position.x + move.x * spd * dt, -20.5, 20.5);
+          const nextZ = THREE.MathUtils.clamp(player.mesh.position.z + move.z * spd * dt, -20.5, 20.5);
+          let blocked = false;
+          for (const o of obstacles) {
+            if (Math.abs(nextX - o.x) < o.hw && Math.abs(nextZ - o.z) < o.hd && player.mesh.position.y < 2.2) {
+              blocked = true; break;
+            }
+          }
+          if (!blocked) { player.mesh.position.x = nextX; player.mesh.position.z = nextZ; }
+        }
+
+        // Jump & Gravity
+        if (!player.grounded) {
+          player.vy -= 28 * dt;
+          player.mesh.position.y += player.vy * dt;
+          if (player.mesh.position.y <= 0) { player.mesh.position.y = 0; player.vy = 0; player.grounded = true; }
+        }
+
+        // Mouse Aim Raycast
+        raycaster.setFromCamera(mouseNDC, camera);
+        const hitPt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(groundPlane, hitPt)) {
+          const toMouse = hitPt.sub(player.mesh.position);
+          toMouse.y = 0;
+          if (toMouse.lengthSq() > 0.1) player.aimDir.copy(toMouse.normalize());
+        }
+        player.mesh.rotation.y = Math.atan2(player.aimDir.x, player.aimDir.z);
+
+        // Fire Weapon
+        if ((mouseDown || keys['f']) && player.attackCd <= 0) fireWeapon();
+
+        // CalRat Periodic Secret Assist Drops
+        calratAssistTimer -= dt;
+        if (calratAssistTimer <= 0) {
+          calratAssistTimer = Math.max(5.5, 13 - player.calLvl * 2.2);
+          const rx = THREE.MathUtils.clamp(player.mesh.position.x + (Math.random() - 0.5) * 10, -16, 16);
+          const rz = THREE.MathUtils.clamp(player.mesh.position.z + (Math.random() - 0.5) * 10, -16, 16);
+          spawnPickup(rx, rz, player.hp < player.maxHp * 0.6 ? 'heal' : 'mint');
+          spawnBurst(new THREE.Vector3(rx, 0.5, rz), 0x00f5d4, 10, 5);
+        }
+
+        // NPC Interactions
+        npcs.forEach(n => {
+          n.mesh.rotation.y += dt * 0.8;
+          if (!n.used && n.mesh.position.distanceTo(player.mesh.position) < 2.8) {
+            n.used = true; n.action();
+          }
+        });
+
+        // Sweeping Lasers (Level 3)
+        lasers.forEach(l => {
+          if (l.hacked) {
+            l.hackTimer -= dt;
+            l.mesh.visible = false;
+            if (l.hackTimer <= 0) l.hacked = false;
+          } else {
+            l.mesh.visible = true;
+            l.mesh.position.z = l.baseZ + Math.sin(levelTime * 1.6 + l.phase) * 5;
+            if (Math.abs(player.mesh.position.z - l.mesh.position.z) < 0.7 && player.mesh.position.y < 1.35) {
+              hurtPlayer(16);
+            }
+          }
+        });
+
+        // Update Player Projectiles
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const p = projectiles[i];
+          p.life -= dt;
+          if (p.kind === 'yoyo') {
+            p.age += dt;
+            p.mesh.rotation.z += dt * 18;
+            if (p.age > 0.36) {
+              const back = player.mesh.position.clone().add(new THREE.Vector3(0, 0.9, 0)).sub(p.mesh.position).normalize();
+              p.vel.copy(back.multiplyScalar(32));
+            }
+          }
+          p.mesh.position.addScaledVector(p.vel, dt);
+
+          let remove = p.life <= 0;
+          // Hit Enemies
+          for (let j = enemies.length - 1; j >= 0; j--) {
+            const e = enemies[j];
+            if (p.mesh.position.distanceTo(e.mesh.position.clone().add(new THREE.Vector3(0, 1, 0))) < 1.45) {
+              if (p.pierce && p.hitSet.has(e)) continue;
+              if (p.pierce) p.hitSet.add(e);
+              const knock = p.knock ? p.vel.clone().setY(0).normalize() : null;
+              if (p.splash) {
+                spawnRing(p.mesh.position, p.kind === 'toffee' ? 0xd48c3b : 0xffd166, p.splash);
+                for (let k = enemies.length - 1; k >= 0; k--) {
+                  if (enemies[k].mesh.position.distanceTo(p.mesh.position) <= p.splash) {
+                    if (damageEnemy(enemies[k], p.dmg, p.kind, knock)) enemies.splice(k, 1);
+                  }
+                }
+                remove = true; break;
+              } else {
+                if (damageEnemy(e, p.dmg, p.kind, knock)) enemies.splice(j, 1);
+                if (!p.pierce) { remove = true; break; }
+              }
+            }
+          }
+          // Hit Boss
+          if (!remove && boss && p.mesh.position.distanceTo(boss.mesh.position.clone().add(new THREE.Vector3(0, 1.8, 0))) < 2.6) {
+            if (!(p.pierce && p.hitSet.has(boss))) {
+              if (p.pierce) p.hitSet.add(boss);
+              damageBoss(p.dmg, p.kind);
+              if (!p.pierce) remove = true;
+            }
+          }
+          if (remove) { levelGroup.remove(p.mesh); projectiles.splice(i, 1); }
+        }
+
+        // Update Enemies
+        enemies.forEach(e => {
+          if (e.slowTimer > 0) e.slowTimer -= dt;
+          const spd = e.slowTimer > 0 ? e.spd * 0.45 : e.spd;
+          const toP = player.mesh.position.clone().sub(e.mesh.position);
+          const dist = toP.length();
+          toP.y = 0;
+          if (dist > 0.1) {
+            toP.normalize();
+            e.mesh.rotation.y = Math.atan2(toP.x, toP.z);
+            if (dist > e.range * 0.85) e.mesh.position.addScaledVector(toP, spd * dt);
+          }
+          e.cd -= dt;
+          if (e.shoots && dist < e.range && e.cd <= 0) {
+            e.cd = 1.9;
+            const orb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff3b5c }));
+            orb.position.copy(e.mesh.position).add(new THREE.Vector3(0, 1.2, 0));
+            levelGroup.add(orb);
+            enemyProjs.push({ mesh: orb, vel: toP.clone().multiplyScalar(13), dmg: e.dmg, life: 2.2 });
+          } else if (!e.shoots && dist < e.range && e.cd <= 0) {
+            e.cd = 1.0;
+            hurtPlayer(e.dmg);
+          }
+        });
+
+        // Update Boss AI (Abrat)
+        if (boss) {
+          const toP = player.mesh.position.clone().sub(boss.mesh.position);
+          const dist = toP.length();
+          toP.y = 0; toP.normalize();
+          boss.mesh.rotation.y = Math.atan2(toP.x, toP.z);
+          boss.mesh.position.addScaledVector(toP, (boss.phase === 3 ? 4.8 : 3.2) * dt);
+          if (dist < 2.5) hurtPlayer(20);
+
+          boss.atkTimer -= dt;
+          if (boss.atkTimer <= 0) {
+            boss.atkTimer = boss.phase === 3 ? 1.15 : (boss.phase === 2 ? 1.5 : 1.85);
+            audio.sfx('boss');
+            const count = boss.phase === 3 ? 10 : (boss.phase === 2 ? 7 : 5);
+            const baseAng = Math.atan2(toP.z, toP.x);
+            for (let i = 0; i < count; i++) {
+              const a = baseAng + (i - (count - 1) / 2) * (boss.phase === 3 ? 0.62 : 0.32);
+              const d = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+              const orb = new THREE.Mesh(
+                new THREE.SphereGeometry(0.42, 10, 10),
+                new THREE.MeshStandardMaterial({ color: 0xff00c8, emissive: 0xff0080, emissiveIntensity: 1.8 })
+              );
+              orb.position.copy(boss.mesh.position).add(new THREE.Vector3(0, 1.8, 0));
+              levelGroup.add(orb);
+              enemyProjs.push({ mesh: orb, vel: d.multiplyScalar(boss.phase === 3 ? 16 : 13), dmg: 18, life: 2.8 });
+            }
+            spawnRing(boss.mesh.position, 0xff00c8, 6);
+          }
+        }
+
+        // Update Enemy Projectiles
+        for (let i = enemyProjs.length - 1; i >= 0; i--) {
+          const ep = enemyProjs[i];
+          ep.life -= dt;
+          ep.mesh.position.addScaledVector(ep.vel, dt);
+          if (ep.mesh.position.distanceTo(player.mesh.position.clone().add(new THREE.Vector3(0, 0.9, 0))) < 1.15) {
+            hurtPlayer(ep.dmg);
+            levelGroup.remove(ep.mesh); enemyProjs.splice(i, 1);
+          } else if (ep.life <= 0) {
+            levelGroup.remove(ep.mesh); enemyProjs.splice(i, 1);
+          }
+        }
+
+        // Update Pickups
+        for (let i = pickups.length - 1; i >= 0; i--) {
+          const pk = pickups[i];
+          pk.mesh.rotation.y += dt * 2.5;
+          pk.mesh.position.y = pk.baseY + Math.sin(levelTime * 4 + i) * 0.18;
+          if (pk.mesh.position.distanceTo(player.mesh.position) < 1.9) {
+            if (pk.kind === 'mint') { player.mints += 5; player.score += 50; audio.sfx('mint'); }
+            if (pk.kind === 'heal') { player.hp = Math.min(player.maxHp, player.hp + 35); audio.sfx('mint'); showDialogue('Snack Buff', '+35 HP restored!'); }
+            if (pk.kind === 'stash') {
+              player.stashesFound++; player.mints += 25; player.score += 1500;
+              audio.sfx('stash'); showDialogue('CalRat Secret Stash', pk.note, 5200);
+            }
+            if (pk.kind === 'yoyo_drop') {
+              player.unlocked[4] = true; selectWeapon(4); audio.sfx('stash');
+              spawnBurst(player.mesh.position, 0xffd166, 30, 11);
+              showDialogue('MYTHIC UNLOCK!', 'You grabbed THE SUPER YO-YO! Unleash plasma chaos on Abrat!');
+            }
+            levelGroup.remove(pk.mesh); pickups.splice(i, 1);
+          }
+        }
+
+        // Update Particles & Shockwave Rings
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.life -= dt;
+          if (pt.isRing) {
+            pt.age += dt;
+            const s = 1 + (pt.age / 0.35) * pt.maxRadius;
+            pt.mesh.scale.set(s, s, 1);
+            pt.mesh.material.opacity = Math.max(0, 1 - pt.age / 0.35);
+          } else {
+            pt.vel.y -= 18 * dt;
+            pt.mesh.position.addScaledVector(pt.vel, dt);
+          }
+          if (pt.life <= 0) { levelGroup.remove(pt.mesh); particles.splice(i, 1); }
+        }
+
+        // Check Level Clear (Levels 1-3)
+        if (currentLevel < 4 && enemies.length === 0) {
+          player.score += 1000;
+          player.mints += 20;
+          openShop();
+        }
+
+        updateHUD();
+      }
+
+      // Smooth Dynamic 3D Camera Follow + Screen Shake
+      const camTarget = new THREE.Vector3(player.mesh.position.x * 0.85, 14.5, player.mesh.position.z + 15.5);
+      camera.position.lerp(camTarget, 0.08);
+      if (screenShake > 0) {
+        camera.position.x += (Math.random() - 0.5) * screenShake;
+        camera.position.y += (Math.random() - 0.5) * screenShake;
+        screenShake = Math.max(0, screenShake - dt * 1.8);
+      }
+      camera.lookAt(player.mesh.position.x, 1.0, player.mesh.position.z - 2.0);
+
+      if (composer) composer.render();
+      else renderer.render(scene, camera);
+    }
+    animate();
+
+    // =========================================================
+    // 12. UI BUTTONS & RESIZE
+    // =========================================================
+    function resetCampaign() {
+      player.hp = 100; player.maxHp = 100;
+      player.mints = 0; player.score = 0; player.combo = 1;
+      player.speedLvl = 0; player.dmgLvl = 0; player.hpLvl = 0; player.rateLvl = 0; player.calLvl = 0;
+      player.unlocked = [true, false, false, false, false];
+      player.weapon = 0; player.stashesFound = 0;
+      updateWeaponBar();
+    }
+
+    document.getElementById('start-btn').onclick = () => {
+      audio.init();
+      resetCampaign();
+      document.getElementById('menu-overlay').classList.add('hidden');
+      document.getElementById('hud').style.display = 'block';
+      state = 'PLAYING';
+      loadLevel(1);
+    };
+
+    document.getElementById('next-level-btn').onclick = () => {
+      document.getElementById('shop-overlay').classList.add('hidden');
+      state = 'PLAYING';
+      loadLevel(currentLevel + 1);
+    };
+
+    document.getElementById('retry-btn').onclick = () => {
+      document.getElementById('end-overlay').classList.add('hidden');
+      resetCampaign();
+      state = 'PLAYING';
+      loadLevel(1);
+    };
+
+    document.getElementById('shop-retry-btn').onclick = () => {
+      document.getElementById('end-overlay').classList.add('hidden');
+      currentLevel = Math.max(1, currentLevel - 1);
+      openShop();
+    };
+
+    document.getElementById('save-score-btn').onclick = () => {
+      if (!pendingScore) return;
+      saveScore(document.getElementById('initials').value, pendingScore.score, pendingScore.rank, pendingScore.endingName);
+      document.getElementById('save-score-btn').textContent = 'SAVED ✓';
+      document.getElementById('save-score-btn').disabled = true;
+    };
+
+    document.getElementById('mute-btn').onclick = () => {
+      const m = audio.toggleMute();
+      document.getElementById('mute-btn').textContent = m ? '🔇 Music: OFF' : '🔊 Music: ON';
+    };
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
