@@ -2,23 +2,33 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Operation: Silent Rat — Endless Family Christmas Edition</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Operation: Silent Rat — 3D Christmas Survival</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body {
-      background: #140d0a;
-      color: #fff8ee;
+    :root {
+      --bg-glass: rgba(18, 12, 11, 0.86);
+      --border-gold: rgba(255, 209, 102, 0.35);
+      --gold: #ffd166;
+      --red: #e63946;
+      --mint: #2ec4b6;
+      --text: #fff7eb;
+      --muted: #cbb8a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #140d0a; color: var(--text);
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      overflow: hidden;
+      overflow: hidden; touch-action: none;
     }
     #game-container { position: fixed; inset: 0; }
     #float-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 8; }
     .dmg-pop {
       position: absolute; font-weight: 900; font-size: 18px;
-      text-shadow: 0 2px 6px rgba(0,0,0,0.85);
+      text-shadow: 0 2px 6px rgba(0,0,0,0.9);
       transform: translate(-50%, -50%);
-      animation: popUp 0.75s ease-out forwards;
+      animation: popUp 0.72s ease-out forwards;
     }
     @keyframes popUp {
       0%   { opacity: 1; transform: translate(-50%, -50%) scale(0.9); }
@@ -26,181 +36,355 @@
       100% { opacity: 0; transform: translate(-50%, -140%) scale(0.95); }
     }
 
-    /* HUD */
-    #hud { position: fixed; inset: 0; pointer-events: none; display: none; padding: 14px; z-index: 10; }
-    .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-    .panel {
-      background: rgba(24, 15, 12, 0.82);
-      border: 1px solid rgba(255, 214, 138, 0.32);
+    /* ================= LOBBY / SELECTION SCREEN ================= */
+    #menu-overlay {
+      position: fixed; inset: 0; z-index: 25;
+      display: grid; grid-template-columns: minmax(340px, 470px) 1fr;
+      pointer-events: none;
+    }
+    .lobby-sidebar {
+      pointer-events: auto;
+      background: linear-gradient(165deg, rgba(22, 13, 12, 0.94), rgba(14, 9, 9, 0.96));
+      border-right: 1px solid var(--border-gold);
+      backdrop-filter: blur(14px);
+      display: flex; flex-direction: column;
+      height: 100%; overflow: hidden;
+      box-shadow: 12px 0 45px rgba(0,0,0,0.55);
+    }
+    .lobby-header {
+      padding: 16px 18px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .brand-title {
+      font-size: 24px; font-weight: 900; letter-spacing: 0.6px;
+      background: linear-gradient(90deg, #ff595e, #ffd166, #8ac926);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Name Input Bar */
+    .name-bar {
+      display: flex; align-items: center; gap: 8px;
+      margin-top: 10px; background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,209,102,0.3); border-radius: 12px; padding: 6px 10px;
+    }
+    .name-bar label { font-size: 11px; font-weight: 800; color: var(--gold); text-transform: uppercase; white-space: nowrap; }
+    .name-bar input {
+      flex: 1; background: transparent; border: none; outline: none;
+      color: #fff; font-size: 14px; font-weight: 800; min-width: 0;
+    }
+
+    /* Tabs */
+    .tab-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      padding: 10px 16px 6px;
+    }
+    .tab-btn {
+      padding: 8px 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.05); color: var(--muted);
+      font-weight: 800; font-size: 12px; cursor: pointer; transition: 0.15s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(255,209,102,0.22), rgba(230,57,70,0.22));
+      border-color: var(--gold); color: #fff;
+      box-shadow: 0 0 14px rgba(255,209,102,0.2);
+    }
+
+    .tab-body {
+      flex: 1; overflow-y: auto; padding: 8px 16px 14px;
+      scrollbar-width: thin; scrollbar-color: rgba(255,209,102,0.4) transparent;
+      touch-action: pan-y;
+    }
+
+    /* Visual Character Cards */
+    .char-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 9px;
+    }
+    .char-card {
+      position: relative; overflow: hidden;
+      background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.03));
+      border: 2px solid rgba(255,255,255,0.1); border-radius: 14px;
+      padding: 8px 6px 9px; cursor: pointer; text-align: center;
+      transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+    }
+    .char-card:hover { transform: translateY(-2px); border-color: rgba(255,209,102,0.45); }
+    .char-card.selected {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, rgba(255,209,102,0.22), rgba(230,57,70,0.14));
+      box-shadow: 0 0 18px rgba(255,209,102,0.32);
+    }
+    .char-art {
+      width: 66px; height: 66px; margin: 0 auto 5px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: inset 0 0 14px rgba(0,0,0,0.35);
+    }
+    .char-name { font-weight: 900; font-size: 12.5px; color: #fff; line-height: 1.15; }
+    .char-real { font-size: 10.5px; color: var(--muted); }
+    .baby-tag {
+      position: absolute; top: 5px; right: 5px; font-size: 9px; font-weight: 900;
+      background: #2ec4b6; color: #05201d; padding: 2px 5px; border-radius: 99px;
+    }
+
+    /* Visual Outfit/Skin Cards */
+    .skin-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .skin-card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.03));
+      border: 2px solid rgba(255,255,255,0.12); border-radius: 14px;
+      padding: 10px; cursor: pointer; text-align: center; transition: 0.15s;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .skin-card:hover { border-color: rgba(255,209,102,0.5); transform: translateY(-2px); }
+    .skin-card.selected {
+      border-color: var(--gold); background: rgba(255,209,102,0.18);
+      box-shadow: 0 0 18px rgba(255,209,102,0.3);
+    }
+    .skin-card.locked { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.7); }
+    .skin-art { width: 64px; height: 64px; border-radius: 14px; display: flex; align-items: center; justify-content: center; }
+    .skin-title { font-weight: 800; font-size: 12.5px; color: #fff; }
+    .skin-sub { font-size: 10.5px; color: var(--muted); }
+
+    /* Records & Controls Tab */
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 7px 6px; border-bottom: 1px solid rgba(255,255,255,0.09); text-align: left; }
+    th { color: var(--gold); font-size: 11px; text-transform: uppercase; }
+    .ctrl-box {
+      margin-top: 12px; background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 11px 13px;
+    }
+    .ctrl-box h4 { color: var(--gold); font-size: 12.5px; margin-bottom: 6px; }
+    .ctrl-box li { font-size: 12px; color: #ead7c6; line-height: 1.55; margin-left: 16px; }
+
+    /* Lobby Footer Play Button */
+    .lobby-footer {
+      padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.1);
+      background: rgba(12, 7, 7, 0.9);
+    }
+    .btn {
+      width: 100%; background: linear-gradient(135deg, #e63946, #f77f00);
+      color: #fff; border: none; border-radius: 13px;
+      padding: 13px 20px; font-size: 15px; font-weight: 900;
+      cursor: pointer; letter-spacing: 0.6px;
+      box-shadow: 0 6px 24px rgba(230, 57, 70, 0.45);
+      transition: transform 0.12s;
+    }
+    .btn:hover { transform: scale(1.02); }
+    .btn.secondary { background: linear-gradient(135deg, #2a9d8f, #00b4d8); box-shadow: 0 6px 20px rgba(42,157,143,0.35); }
+
+    /* Right Stage: Live 3D Showcase HUD */
+    .stage-panel {
+      position: relative; display: flex; flex-direction: column;
+      justify-content: space-between; padding: 18px 22px;
+      pointer-events: none;
+    }
+    .stage-top-hint {
+      align-self: flex-end;
+      background: rgba(18, 12, 11, 0.72); border: 1px solid rgba(255,209,102,0.3);
+      border-radius: 99px; padding: 6px 14px; font-size: 12px; color: var(--gold);
       backdrop-filter: blur(8px);
-      border-radius: 14px; padding: 11px 15px;
-      box-shadow: 0 8px 28px rgba(0,0,0,0.48);
+    }
+    .stage-card {
+      align-self: center; width: min(460px, 95%);
+      background: linear-gradient(180deg, rgba(22, 14, 12, 0.85), rgba(14, 9, 9, 0.92));
+      border: 1px solid var(--border-gold); border-radius: 18px;
+      padding: 14px 18px; backdrop-filter: blur(10px);
+      box-shadow: 0 12px 35px rgba(0,0,0,0.5);
+    }
+    .stage-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .stage-name { font-size: 22px; font-weight: 900; color: #fff; }
+    .stage-skin-badge {
+      font-size: 11px; font-weight: 800; color: var(--gold);
+      background: rgba(255,209,102,0.16); border: 1px solid rgba(255,209,102,0.35);
+      padding: 3px 9px; border-radius: 99px;
+    }
+    .stage-desc { font-size: 12px; color: #ebd9c8; margin: 5px 0 10px; line-height: 1.4; }
+    .stat-bars { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 14px; }
+    .sbar-row { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .sbar-track { height: 7px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; margin-top: 3px; }
+    .sbar-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+
+    /* ================= IN-GAME HUD ================= */
+    #hud { position: fixed; inset: 0; pointer-events: none; display: none; padding: 12px; z-index: 12; }
+    .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .panel {
+      background: var(--bg-glass); border: 1px solid var(--border-gold);
+      backdrop-filter: blur(8px); border-radius: 14px; padding: 10px 14px;
+      box-shadow: 0 8px 26px rgba(0,0,0,0.45);
     }
     .bar-wrap {
-      width: 235px; height: 15px; background: rgba(255,255,255,0.12);
+      width: 205px; height: 14px; background: rgba(255,255,255,0.12);
       border-radius: 99px; overflow: hidden; margin-top: 5px;
-      border: 1px solid rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.16);
     }
     .bar-fill { height: 100%; transition: width 0.12s ease; }
     #hp-bar { background: linear-gradient(90deg, #e63946, #ff8c42); width: 100%; }
     #spec-bar { background: linear-gradient(90deg, #ffd166, #06d6a0); width: 100%; }
-    .stat-row { display: flex; gap: 14px; margin-top: 7px; font-size: 13px; font-weight: 800; }
-    .gold { color: #ffd166; }
-    .mint { color: #ff758f; }
-    .cyan { color: #72efdd; }
+    .stat-row { display: flex; gap: 12px; margin-top: 6px; font-size: 12.5px; font-weight: 800; }
+    .gold { color: var(--gold); } .mint { color: #ff758f; } .cyan { color: #72efdd; }
 
     #boss-hud {
-      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
-      width: min(460px, 84vw); display: none; text-align: center;
+      position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+      width: min(420px, 60vw); display: none; text-align: center;
     }
-    #boss-hud h3 {
-      font-size: 14px; letter-spacing: 1.2px; color: #ffd166;
-      text-shadow: 0 0 12px #ff3366; margin-bottom: 5px;
-    }
-    #boss-bar-wrap {
-      width: 100%; height: 18px; background: rgba(30, 8, 16, 0.88);
-      border: 2px solid #ffd166; border-radius: 99px; overflow: hidden;
-    }
+    #boss-hud h3 { font-size: 13px; letter-spacing: 1px; color: var(--gold); text-shadow: 0 0 12px #ff3366; margin-bottom: 4px; }
+    #boss-bar-wrap { width: 100%; height: 16px; background: rgba(30, 8, 16, 0.9); border: 2px solid var(--gold); border-radius: 99px; overflow: hidden; }
     #boss-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #d90429, #ff9f1c); transition: width 0.12s; }
 
     #toast {
-      position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
-      max-width: 580px; width: 90vw; text-align: center;
-      background: rgba(28, 16, 12, 0.92);
-      border: 2px solid #ffd166; border-radius: 14px;
-      padding: 10px 18px; font-size: 14px; line-height: 1.35;
-      box-shadow: 0 0 24px rgba(255, 209, 102, 0.3);
+      position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+      max-width: 540px; width: 88vw; text-align: center;
+      background: rgba(24, 14, 12, 0.93); border: 2px solid var(--gold); border-radius: 14px;
+      padding: 9px 16px; font-size: 13.5px; line-height: 1.35;
+      box-shadow: 0 0 22px rgba(255, 209, 102, 0.28);
       opacity: 0; transition: opacity 0.25s; pointer-events: none;
     }
-    #toast strong { color: #ffd166; }
+    #toast strong { color: var(--gold); }
 
     #weapon-bar {
-      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 8px; pointer-events: auto; flex-wrap: wrap; justify-content: center;
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 7px; pointer-events: auto; z-index: 16;
     }
     .w-slot {
-      width: 106px; padding: 7px 6px; border-radius: 12px; text-align: center;
-      background: rgba(24, 15, 12, 0.86); border: 2px solid rgba(255,255,255,0.16);
-      cursor: pointer; transition: transform 0.12s, border-color 0.15s; font-size: 11px;
+      width: 96px; padding: 6px 5px; border-radius: 12px; text-align: center;
+      background: rgba(22, 14, 12, 0.88); border: 2px solid rgba(255,255,255,0.15);
+      cursor: pointer; transition: 0.12s; font-size: 10.5px;
     }
     .w-slot.active {
-      border-color: #ffd166; transform: translateY(-4px);
-      box-shadow: 0 0 18px rgba(255, 209, 102, 0.48);
-      background: rgba(66, 36, 22, 0.94);
+      border-color: var(--gold); transform: translateY(-4px);
+      box-shadow: 0 0 16px rgba(255, 209, 102, 0.45);
+      background: rgba(66, 36, 22, 0.95);
     }
-    .w-slot.locked { opacity: 0.38; filter: grayscale(1); cursor: not-allowed; }
-    .w-key { display: inline-block; background: rgba(255,255,255,0.15); padding: 1px 6px; border-radius: 5px; font-weight: 800; margin-bottom: 2px; }
-    .w-name { display: block; font-weight: 700; color: #fff; font-size: 11px; }
+    .w-slot.locked { opacity: 0.35; filter: grayscale(1); cursor: not-allowed; }
+    .w-key { display: inline-block; background: rgba(255,255,255,0.16); padding: 1px 5px; border-radius: 4px; font-weight: 800; margin-bottom: 2px; }
+    .w-name { display: block; font-weight: 800; color: #fff; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .mini-btn {
-      background: rgba(40, 24, 18, 0.9); color: #fff;
-      border: 1px solid rgba(255, 214, 138, 0.35); border-radius: 10px;
-      padding: 7px 11px; font-weight: 700; cursor: pointer; font-size: 12px; pointer-events: auto;
+      background: rgba(38, 22, 16, 0.9); color: #fff;
+      border: 1px solid rgba(255, 214, 138, 0.35); border-radius: 9px;
+      padding: 6px 10px; font-weight: 700; cursor: pointer; font-size: 11.5px; pointer-events: auto;
     }
-    .mini-btn:hover { background: rgba(75, 42, 28, 0.95); }
 
-    /* OVERLAYS */
-    .overlay {
-      position: fixed; inset: 0;
-      background: radial-gradient(circle at center, rgba(46, 24, 18, 0.88), rgba(14, 8, 7, 0.96));
-      display: flex; align-items: flex-start; justify-content: center;
-      padding: 18px; z-index: 25; overflow-y: auto;
-    }
-    .card {
-      width: min(1020px, 96vw); margin: auto;
-      background: rgba(25, 16, 14, 0.95);
-      border: 2px solid rgba(255, 209, 102, 0.45);
-      border-radius: 22px; padding: 22px 24px;
-      box-shadow: 0 0 60px rgba(255, 140, 60, 0.18);
-      text-align: center;
-    }
-    h1 {
-      font-size: clamp(26px, 4.2vw, 44px);
-      background: linear-gradient(90deg, #ff595e, #ffd166, #8ac926);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      margin-bottom: 4px; letter-spacing: 0.8px;
-    }
-    .subtitle { color: #e8d5c4; margin-bottom: 14px; font-size: 14px; }
-    .btn {
-      background: linear-gradient(135deg, #d90429, #f77f00);
-      color: #fff; border: none; border-radius: 12px;
-      padding: 12px 26px; font-size: 15px; font-weight: 800;
-      cursor: pointer; letter-spacing: 0.5px;
-      box-shadow: 0 6px 22px rgba(217, 4, 41, 0.4);
-      transition: transform 0.12s;
-    }
-    .btn:hover { transform: scale(1.04); }
-    .btn.secondary { background: linear-gradient(135deg, #2a9d8f, #00b4d8); box-shadow: 0 6px 20px rgba(42,157,143,0.35); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
-
-    /* Character & Skin Picker */
-    .section-label { text-align: left; font-size: 13px; font-weight: 800; color: #ffd166; margin: 12px 0 6px; letter-spacing: 0.6px; text-transform: uppercase; }
-    .char-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
-      gap: 8px; text-align: left;
-    }
-    .char-card {
-      background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.12);
-      border-radius: 12px; padding: 8px; cursor: pointer; transition: 0.14s;
-      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px;
-    }
-    .char-card:hover { background: rgba(255,255,255,0.1); }
-    .char-card.selected {
-      border-color: #ffd166; background: rgba(255, 209, 102, 0.16);
-      box-shadow: 0 0 14px rgba(255, 209, 102, 0.35);
-    }
-    .avatar {
-      width: 44px; height: 44px; border-radius: 50%;
-      border: 2px solid rgba(255,255,255,0.38);
+    /* ================= MOBILE TWIN-STICK TOUCH CONTROLS ================= */
+    #touch-controls { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 15; }
+    .joy-zone {
+      position: fixed; bottom: 78px; width: 128px; height: 128px;
+      border-radius: 50%; background: rgba(255,255,255,0.08);
+      border: 2px solid rgba(255,209,102,0.35);
+      pointer-events: auto; touch-action: none;
       display: flex; align-items: center; justify-content: center;
-      font-size: 22px; box-shadow: 0 3px 10px rgba(0,0,0,0.4);
     }
-    .char-name { font-weight: 800; font-size: 12px; color: #fff; }
-    .char-real { font-size: 10px; color: #e2c7b1; }
-
-    .skin-row { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin-bottom: 10px; }
-    .skin-pill {
-      padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 700;
-      background: rgba(255,255,255,0.07); border: 1.5px solid rgba(255,255,255,0.2);
-      color: #fff; cursor: pointer;
+    #move-zone { left: 22px; }
+    #aim-zone  { right: 22px; border-color: rgba(255,89,94,0.5); background: rgba(230,57,70,0.09); }
+    .joy-label {
+      position: absolute; bottom: -20px; font-size: 10px; font-weight: 800;
+      letter-spacing: 0.8px; color: rgba(255,255,255,0.65); pointer-events: none;
     }
-    .skin-pill.selected { border-color: #ffd166; background: rgba(255,209,102,0.22); color: #ffd166; }
-    .skin-pill.locked { opacity: 0.45; cursor: not-allowed; }
-
-    .info-bar {
-      background: rgba(255, 209, 102, 0.1); border: 1px solid rgba(255, 209, 102, 0.3);
-      border-radius: 12px; padding: 9px 14px; font-size: 13px; color: #fff3d6; margin: 8px 0 12px;
+    .joy-knob {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffd166, #d97706);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5); pointer-events: none;
+      transition: transform 0.04s linear;
     }
+    #aim-knob { background: radial-gradient(circle at 30% 30%, #ff6b6b, #c1121f); }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; margin-top: 12px; text-align: left; }
-    .box { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 12px 14px; }
-    .box h3 { color: #ffd166; font-size: 14px; margin-bottom: 6px; }
-    .box li, .box p { font-size: 12.5px; color: #f0dfd0; line-height: 1.5; }
-    .box ul { padding-left: 17px; }
+    .touch-actions {
+      position: fixed; right: 24px; bottom: 224px;
+      display: flex; gap: 10px; pointer-events: auto;
+    }
+    .t-btn {
+      width: 58px; height: 58px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35);
+      font-weight: 900; font-size: 11px; color: #fff; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.5); touch-action: manipulation;
+    }
+    #t-dash { background: rgba(0, 180, 216, 0.82); }
+    #t-spec { background: rgba(247, 127, 0, 0.86); border-color: var(--gold); }
 
-    /* Shop */
-    .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 14px 0; text-align: left; }
+    /* ================= REDESIGNED UPGRADE SHOP & END MODAL ================= */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 30;
+      background: radial-gradient(circle at center, rgba(44, 22, 16, 0.86), rgba(12, 7, 6, 0.96));
+      backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 14px; overflow-y: auto; touch-action: pan-y;
+    }
+    .modal-card {
+      width: min(980px, 96vw); max-height: 94vh; overflow-y: auto;
+      background: linear-gradient(170deg, rgba(26, 16, 14, 0.97), rgba(16, 10, 9, 0.98));
+      border: 2px solid var(--border-gold); border-radius: 22px;
+      padding: 20px 22px; box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+    }
+    .shop-head {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 10px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .shop-wallet {
+      background: rgba(255,209,102,0.14); border: 1.5px solid var(--gold);
+      border-radius: 14px; padding: 8px 16px; font-weight: 900; font-size: 18px; color: var(--gold);
+    }
+    .shop-sec-title {
+      font-size: 12px; font-weight: 900; letter-spacing: 1px; color: var(--gold);
+      text-transform: uppercase; margin: 14px 0 8px;
+    }
+    .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
     .shop-item {
-      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16);
-      border-radius: 12px; padding: 11px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+      position: relative; background: rgba(255,255,255,0.05);
+      border: 1.5px solid rgba(255,255,255,0.14); border-radius: 15px;
+      padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 9px;
+      transition: transform 0.14s, border-color 0.14s;
     }
+    .shop-item:hover { transform: translateY(-2px); border-color: rgba(255,209,102,0.45); }
+    .shop-item.mythic { border-color: rgba(255, 0, 110, 0.65); background: linear-gradient(160deg, rgba(255,0,110,0.14), rgba(255,209,102,0.08)); }
+    .shop-item.owned { opacity: 0.72; }
+    .shop-item-top { display: flex; align-items: center; gap: 10px; }
+    .shop-icon {
+      width: 54px; height: 54px; flex-shrink: 0; border-radius: 12px;
+      background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.12);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .rarity-pill {
+      display: inline-block; font-size: 9px; font-weight: 900; letter-spacing: 0.6px;
+      padding: 2px 6px; border-radius: 99px; margin-bottom: 3px; text-transform: uppercase;
+    }
+    .r-rare { background: #1e6091; color: #caf0f8; }
+    .r-epic { background: #7209b7; color: #f3d5ff; }
+    .r-legend { background: #d97706; color: #fff7d6; }
+    .r-mythic { background: linear-gradient(90deg, #ff006e, #ffbe0b); color: #fff; }
+    .r-stat { background: #1b6e4b; color: #d8f3dc; }
     .shop-item h4 { font-size: 13.5px; color: #fff; }
-    .shop-item p { font-size: 11.5px; color: #e2cebe; }
+    .shop-item p { font-size: 11.5px; color: #dfcbb8; line-height: 1.38; }
+    .pips { display: flex; gap: 4px; margin-top: 2px; }
+    .pip { flex: 1; height: 6px; border-radius: 99px; background: rgba(255,255,255,0.14); }
+    .pip.on { background: linear-gradient(90deg, #2ec4b6, #ffd166); }
     .buy-btn {
-      padding: 7px 10px; border-radius: 8px; border: none; font-weight: 800;
-      cursor: pointer; background: #2ec4b6; color: #06211e; font-size: 12px;
+      width: 100%; padding: 8px 10px; border-radius: 10px; border: none; font-weight: 900;
+      cursor: pointer; background: linear-gradient(135deg, #2ec4b6, #06d6a0); color: #04211c; font-size: 12.5px;
     }
-    .buy-btn:disabled { background: #3e312c; color: #8c7b73; cursor: not-allowed; }
+    .buy-btn:disabled { background: #3b2f2a; color: #8c7b73; cursor: not-allowed; }
 
-    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
-    th, td { padding: 5px 6px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left; }
-    th { color: #ffd166; }
-    input.name-in {
-      background: rgba(255,255,255,0.12); color: #fff; border: 2px solid #ffd166;
-      border-radius: 10px; padding: 7px 12px; width: 150px; text-align: center;
-      font-size: 15px; font-weight: 800;
-    }
     .hidden { display: none !important; }
+
+    /* ================= RESPONSIVE PHONE LAYOUT ================= */
+    @media (max-width: 840px) {
+      #menu-overlay {
+        grid-template-columns: 1fr;
+        grid-template-rows: 36vh 64vh;
+      }
+      .lobby-sidebar { order: 2; border-right: none; border-top: 2px solid var(--border-gold); }
+      .stage-panel { order: 1; padding: 10px 12px; }
+      .stage-card { display: none; }
+      .stage-top-hint { font-size: 11px; padding: 4px 10px; }
+      .char-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 7px; }
+      .char-art { width: 52px; height: 52px; }
+      .bar-wrap { width: 140px; height: 11px; }
+      .panel { padding: 7px 10px; }
+      .w-slot { width: 64px; padding: 5px 3px; }
+      .w-key { display: none; }
+      .w-name { font-size: 9.5px; }
+      .joy-zone { width: 112px; height: 112px; bottom: 62px; }
+      .joy-knob { width: 46px; height: 46px; }
+      .touch-actions { bottom: 186px; right: 16px; }
+      .t-btn { width: 52px; height: 52px; font-size: 10px; }
+    }
   </style>
 
   <script type="importmap">
@@ -216,30 +400,92 @@
   <div id="game-container"></div>
   <div id="float-layer"></div>
 
-  <!-- HUD -->
+  <!-- ================= REDESIGNED SELECTION LOBBY ================= -->
+  <div id="menu-overlay">
+    <aside class="lobby-sidebar">
+      <div class="lobby-header">
+        <div class="brand-title">OPERATION: SILENT RAT</div>
+        <div class="brand-sub">🎄 Endless 3D Christmas Survival — Manual Skill Aiming</div>
+        <div class="name-bar">
+          <label for="player-tag">Player Name</label>
+          <input id="player-tag" maxlength="12" placeholder="Enter Name..." value="Cannon" />
+        </div>
+      </div>
+
+      <div class="tab-row">
+        <button class="tab-btn active" data-tab="rats">🐭 Rats (14)</button>
+        <button class="tab-btn" data-tab="skins">🧥 Outfits (7)</button>
+        <button class="tab-btn" data-tab="records">🏆 Records</button>
+      </div>
+
+      <div class="tab-body">
+        <div id="tab-rats">
+          <div class="char-grid" id="char-grid"></div>
+        </div>
+
+        <div id="tab-skins" class="hidden">
+          <div class="skin-grid" id="skin-grid"></div>
+        </div>
+
+        <div id="tab-records" class="hidden">
+          <table>
+            <thead><tr><th>#</th><th>Player</th><th>Rat</th><th>Rd</th><th>Score</th></tr></thead>
+            <tbody id="menu-scores"></tbody>
+          </table>
+          <div class="ctrl-box">
+            <h4>🎯 Manual Skill Controls (No Auto-Aim)</h4>
+            <ul>
+              <li><b>Computer:</b> Move with <b>WASD / Arrows</b>, aim laser with <b>Mouse</b>, shoot with <b>SPACEBAR</b> (or Click). <b>Shift</b> = Dash, <b>E</b> = Special, <b>1–5</b> = Weapons.</li>
+              <li><b>Phone / Tablet:</b> <b>Left Stick</b> = Move, <b>Right Stick</b> = Manual Aim &amp; Fire, plus <b>DASH / SPECIAL</b> buttons!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="lobby-footer">
+        <button class="btn" id="start-btn">▶ PLAY ENDLESS SURVIVAL</button>
+      </div>
+    </aside>
+
+    <!-- Live 3D Turntable Showcase Overlay -->
+    <section class="stage-panel">
+      <div class="stage-top-hint">✨ Drag anywhere on the right to spin your 3D Rat!</div>
+      <div class="stage-card" id="stage-card">
+        <div class="stage-head">
+          <div class="stage-name" id="stage-name">CanRat (Cannon)</div>
+          <div class="stage-skin-badge" id="stage-skin">Classic Santa</div>
+        </div>
+        <div class="stage-desc" id="stage-desc"></div>
+        <div class="stat-bars" id="stage-stats"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= IN-GAME HUD ================= -->
   <div id="hud">
     <div class="hud-top">
       <div class="panel">
-        <div style="font-weight:800; font-size:14px;">
-          <span id="hud-char">⚡ CANRAT</span>
-          <span id="round-label" style="color:#ffd166; margin-left:8px;">ROUND 1</span>
-          <span id="timer-label" style="color:#b8e0d2; margin-left:8px; font-size:12px;">0:00</span>
+        <div style="font-weight:900; font-size:13px;">
+          <span id="hud-char">CANRAT</span>
+          <span id="round-label" style="color:#ffd166; margin-left:6px;">ROUND 1</span>
+          <span id="timer-label" style="color:#b8e0d2; margin-left:6px; font-size:11.5px;">0:00</span>
         </div>
         <div class="bar-wrap"><div id="hp-bar" class="bar-fill"></div></div>
-        <div class="bar-wrap" style="height:8px; margin-top:4px;"><div id="spec-bar" class="bar-fill"></div></div>
+        <div class="bar-wrap" style="height:7px; margin-top:4px;"><div id="spec-bar" class="bar-fill"></div></div>
         <div class="stat-row">
-          <span class="gold">⭐ <span id="pts-count">0</span> pts</span>
+          <span class="gold">⭐ <span id="pts-count">0</span></span>
           <span class="cyan">🔥 x<span id="combo-count">1</span></span>
           <span class="mint" id="buff-label"></span>
         </div>
       </div>
 
       <div class="panel" style="text-align:right;">
-        <div id="obj-text" style="font-size:13px; font-weight:800; color:#ffd166;">Enemies Left: 5</div>
-        <div id="record-text" style="font-size:11.5px; color:#d8f3dc; margin-top:3px;">🏆 Record: Round 1</div>
-        <div style="margin-top:7px; display:flex; gap:6px; justify-content:flex-end;">
-          <button class="mini-btn" id="mute-btn">🔊 Sound: ON</button>
-          <button class="mini-btn" id="quit-btn">🏠 Menu</button>
+        <div id="obj-text" style="font-size:12.5px; font-weight:900; color:#ffd166;">Enemies: 5</div>
+        <div id="record-text" style="font-size:11px; color:#d8f3dc; margin-top:2px;">🏆 Record: Rd 1</div>
+        <div style="margin-top:6px; display:flex; gap:5px; justify-content:flex-end;">
+          <button class="mini-btn" id="touch-toggle-btn">📱 Touch</button>
+          <button class="mini-btn" id="mute-btn">🔊</button>
+          <button class="mini-btn" id="quit-btn">🏠</button>
         </div>
       </div>
     </div>
@@ -253,78 +499,64 @@
 
     <div id="weapon-bar">
       <div class="w-slot active" data-w="0"><span class="w-key">1</span><span class="w-name">🍬 Toffee</span></div>
-      <div class="w-slot locked" data-w="1"><span class="w-key">2</span><span class="w-name">♟️ Chess Board</span></div>
-      <div class="w-slot locked" data-w="2"><span class="w-key">3</span><span class="w-name">💦 Rober Gun</span></div>
-      <div class="w-slot locked" data-w="3"><span class="w-key">4</span><span class="w-name">🎄 Xmas Tree</span></div>
-      <div class="w-slot locked" data-w="4"><span class="w-key">5</span><span class="w-name">🪀 Super Yo-Yo</span></div>
+      <div class="w-slot locked" data-w="1"><span class="w-key">2</span><span class="w-name">♟️ Chess</span></div>
+      <div class="w-slot locked" data-w="2"><span class="w-key">3</span><span class="w-name">💦 Rober</span></div>
+      <div class="w-slot locked" data-w="3"><span class="w-key">4</span><span class="w-name">🎄 Tree</span></div>
+      <div class="w-slot locked" data-w="4"><span class="w-key">5</span><span class="w-name">🪀 Yo-Yo</span></div>
     </div>
   </div>
 
-  <!-- START / CHARACTER & SKIN SELECT MENU -->
-  <div id="menu-overlay" class="overlay">
-    <div class="card">
-      <h1>OPERATION: SILENT RAT</h1>
-      <p class="subtitle">🎄 Endless 3D Christmas Survival — Who in the family can survive the most rounds? 🐭</p>
+  <!-- ================= MOBILE TWIN-STICK CONTROLS ================= -->
+  <div id="touch-controls">
+    <div class="joy-zone" id="move-zone">
+      <div class="joy-knob" id="move-knob"></div>
+      <span class="joy-label">MOVE</span>
+    </div>
+    <div class="joy-zone" id="aim-zone">
+      <div class="joy-knob" id="aim-knob"></div>
+      <span class="joy-label">AIM &amp; FIRE</span>
+    </div>
+    <div class="touch-actions">
+      <button class="t-btn" id="t-dash">⚡<br>DASH</button>
+      <button class="t-btn" id="t-spec">✨<br>SPECIAL</button>
+    </div>
+  </div>
 
-      <div class="section-label">1. Choose Your Family Rat (14 Playable Characters)</div>
-      <div class="char-grid" id="char-grid"></div>
-      <div class="info-bar" id="char-info"></div>
-
-      <div class="section-label" style="text-align:center;">2. Choose Outfit / Skin</div>
-      <div class="skin-row" id="skin-row"></div>
-
-      <div style="display:flex; gap:12px; justify-content:center; align-items:center; flex-wrap:wrap; margin-top:8px;">
-        <input id="player-tag" class="name-in" maxlength="10" placeholder="Your Name" value="Cannon" />
-        <button class="btn" id="start-btn">▶ START ENDLESS RUN</button>
+  <!-- ================= REDESIGNED UPGRADE WORKSHOP ================= -->
+  <div id="shop-overlay" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="shop-head">
+        <div>
+          <h2 id="shop-title" style="font-size:24px; color:#ffd166;">ROUND 1 CLEARED!</h2>
+          <p id="shop-bonus" style="font-size:13px; color:#72efdd; margin-top:2px;"></p>
+        </div>
+        <div class="shop-wallet">⭐ <span id="shop-pts">0</span> pts</div>
       </div>
 
-      <div class="grid-2">
-        <div class="box">
-          <h3>🎮 Easy Controls</h3>
-          <ul>
-            <li><b>WASD / Arrow Keys:</b> Move around the living room</li>
-            <li><b>SPACEBAR (Hold or Tap):</b> Shoot with Smart Auto-Aim!</li>
-            <li><b>SHIFT:</b> Turbo Dash (dodge attacks)</li>
-            <li><b>E Key:</b> Trigger your character's Special Ability</li>
-            <li><b>1 – 5:</b> Switch Weapons (buy upgrades between rounds!)</li>
-          </ul>
-        </div>
-        <div class="box">
-          <h3>🏆 Family Survival Records (Highest Round)</h3>
-          <table>
-            <thead><tr><th>#</th><th>Player</th><th>Rat</th><th>Round</th><th>Score</th><th>Time</th></tr></thead>
-            <tbody id="menu-scores"></tbody>
-          </table>
-        </div>
+      <div class="shop-sec-title">🔫 Christmas Weapons Arsenal</div>
+      <div class="shop-grid" id="shop-weapons"></div>
+
+      <div class="shop-sec-title">⚡ Rat Power-Ups &amp; Support</div>
+      <div class="shop-grid" id="shop-upgrades"></div>
+
+      <div style="margin-top:16px;">
+        <button class="btn" id="next-round-btn">▶ START NEXT ROUND</button>
       </div>
     </div>
   </div>
 
-  <!-- BETWEEN-ROUND UPGRADE SHOP -->
-  <div id="shop-overlay" class="overlay hidden">
-    <div class="card">
-      <h1 id="shop-title">ROUND 1 CLEARED!</h1>
-      <p class="subtitle">
-        Points Available: ⭐ <b id="shop-pts" style="color:#ffd166; font-size:18px;">0</b>
-        <span id="shop-bonus" style="color:#72efdd; margin-left:10px;"></span>
-      </p>
-      <div class="shop-grid" id="shop-items"></div>
-      <button class="btn" id="next-round-btn">▶ START NEXT ROUND</button>
-    </div>
-  </div>
-
-  <!-- GAME OVER / RECORD SAVED -->
-  <div id="end-overlay" class="overlay hidden">
-    <div class="card">
-      <h1 id="end-title">🎁 GIFT-WRAPPED!</h1>
-      <p id="end-desc" class="subtitle"></p>
-      <div class="box" style="margin:12px auto; max-width:520px; text-align:center;">
-        <p id="end-stats" style="font-size:15px; font-weight:800; color:#ffd166;"></p>
+  <!-- ================= GAME OVER MODAL ================= -->
+  <div id="end-overlay" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width:520px; text-align:center;">
+      <h2 id="end-title" style="font-size:30px; color:#ffd166; margin-bottom:6px;">🎁 GIFT-WRAPPED!</h2>
+      <p id="end-desc" style="color:#e8d5c4; margin-bottom:14px;"></p>
+      <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,209,102,0.3); border-radius:14px; padding:14px; margin-bottom:16px;">
+        <p id="end-stats" style="font-size:15px; font-weight:900; color:#ffd166;"></p>
         <p id="end-badges" style="font-size:13px; color:#72efdd; margin-top:6px;"></p>
       </div>
-      <div style="display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;">
+      <div style="display:flex; gap:10px; flex-direction:column;">
         <button class="btn" id="retry-btn">🔄 PLAY AGAIN</button>
-        <button class="btn secondary" id="back-menu-btn">🐭 SWITCH CHARACTER / SKIN</button>
+        <button class="btn secondary" id="back-menu-btn">🐭 CHANGE RAT / OUTFIT</button>
       </div>
     </div>
   </div>
@@ -334,42 +566,91 @@
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
     // =========================================================
-    // 1. ROSTER (14 FAMILY RATS + BABY RAT SQUAD) & 7 SKINS
+    // 1. ROSTER (14 RATS), 7 OUTFITS & CUSTOM SVG ILLUSTRATOR
     // =========================================================
     const CHARACTERS = [
-      { id: 'canrat',  name: 'CanRat',  real: 'Cannon',  emoji: '⚡', fur: 0x8d99ae, acc: 0x2ec4b6, badge: '#1b6b63', passive: '+15% Speed & fast Dash',              specName: 'Sugar Rush',      specDesc: '5s double fire rate',           speed: 1.15, dmg: 1.0,  hp: 100, disc: 1.0,  rate: 1.0,  crit: 0.12, pts: 1.0,  babies: false },
-      { id: 'abrat',   name: 'Abrat',   real: 'Abigail', emoji: '👑', fur: 0xe9a87c, acc: 0xd90429, badge: '#8c1428', passive: '+18% Weapon Damage',                  specName: 'Tinsel Shockwave',specDesc: 'Huge 360° blast',               speed: 1.02, dmg: 1.18, hp: 105, disc: 1.0,  rate: 1.0,  crit: 0.14, pts: 1.0,  babies: false },
-      { id: 'calrat',  name: 'CalRat',  real: 'Caleb',   emoji: '🕶️', fur: 0x5c677d, acc: 0x00f5d4, badge: '#0f5c6e', passive: '+20% Crit & bonus drops',             specName: 'Security Hack',   specDesc: 'Freezes enemies 4.5s',          speed: 1.06, dmg: 1.05, hp: 100, disc: 1.0,  rate: 1.0,  crit: 0.30, pts: 1.05, babies: false },
-      { id: 'heidrat', name: 'HeidRat', real: 'Heidi',   emoji: '☕', fur: 0xc9ada7, acc: 0xffd166, badge: '#7c5328', passive: '+30 Max HP & heals each round',       specName: 'Cocoa Aura',      specDesc: '+45 HP + knockback ring',       speed: 1.0,  dmg: 1.0,  hp: 130, disc: 1.0,  rate: 1.0,  crit: 0.10, pts: 1.0,  babies: false },
-      { id: 'jacerat', name: 'JaceRat', real: 'Jason',   emoji: '🔧', fur: 0x6c757d, acc: 0x3a86ff, badge: '#224c8c', passive: '15% Shop Discount',                   specName: 'Firework Barrage',specDesc: '6 explosive homing rockets',    speed: 1.0,  dmg: 1.05, hp: 110, disc: 0.85, rate: 1.05, crit: 0.12, pts: 1.0,  babies: false },
-      { id: 'mikerat', name: 'MikeRat', real: 'Michael', emoji: '🛷', fur: 0x7f5539, acc: 0xe63946, badge: '#6e2b1f', passive: 'Heavy knockback on every hit',        specName: 'Sleigh Slam',     specDesc: 'Stuns & blasts nearby foes',    speed: 1.0,  dmg: 1.12, hp: 115, disc: 1.0,  rate: 0.96, crit: 0.14, pts: 1.0,  babies: false },
-      { id: 'abbyrat', name: 'AbbyRat', real: 'Abby',    emoji: '✨', fur: 0xdcb8a2, acc: 0xff70a6, badge: '#853257', passive: '+15% Faster Attack Speed',            specName: 'Holiday Sparkle', specDesc: '9-way ornament fan burst',      speed: 1.06, dmg: 1.0,  hp: 100, disc: 1.0,  rate: 1.15, crit: 0.14, pts: 1.0,  babies: false },
-      { id: 'emrat',   name: 'EmRat',   real: 'Emilee',  emoji: '🍼', fur: 0xd4a373, acc: 0x90e0ef, badge: '#2d6a7a', passive: 'Starts with Baby CalRat, SopRat & AdRat!', specName: 'Baby Swarm', specDesc: 'Baby rats go turbo!',           speed: 1.04, dmg: 0.98, hp: 110, disc: 1.0,  rate: 1.0,  crit: 0.12, pts: 1.05, babies: true },
-      { id: 'norat',   name: 'NoRat',   real: 'Noah',    emoji: '🛡️', fur: 0x6b705c, acc: 0xf4a261, badge: '#6e4e2a', passive: 'Starts with Baby CalRat, SopRat & AdRat!', specName: 'Dad Shield', specDesc: '3s shield + baby turbo!',       speed: 1.02, dmg: 1.04, hp: 115, disc: 1.0,  rate: 1.0,  crit: 0.12, pts: 1.0,  babies: true },
-      { id: 'errat',   name: 'ErRat',   real: 'Eric',    emoji: '🏆', fur: 0x8a817c, acc: 0x8ac926, badge: '#426b1b', passive: '+20% Bonus Points on kills',          specName: 'Mint Magnet',     specDesc: 'Vacuums loot + 2x pts 6s',      speed: 1.05, dmg: 1.0,  hp: 105, disc: 1.0,  rate: 1.04, crit: 0.12, pts: 1.20, babies: false },
-      { id: 'matrat',  name: 'MatRat',  real: 'Matthew', emoji: '❄️', fur: 0x9a8c98, acc: 0x4cc9f0, badge: '#235c7a', passive: 'Ultra-fast Turbo Dash cooldown',      specName: 'Blizzard Dash',   specDesc: 'Frost nova + speed surge',      speed: 1.12, dmg: 1.04, hp: 100, disc: 1.0,  rate: 1.05, crit: 0.14, pts: 1.0,  babies: false },
-      { id: 'anrat',   name: 'AnRat',   real: 'Andrew',  emoji: '♟️', fur: 0x5f6f52, acc: 0xffb703, badge: '#615423', passive: 'Faster shots & high accuracy',        specName: 'Laser Chess',     specDesc: '5 giant piercing Rooks',        speed: 1.02, dmg: 1.10, hp: 105, disc: 1.0,  rate: 1.06, crit: 0.18, pts: 1.0,  babies: false },
-      { id: 'myrat',   name: 'MyRat',   real: 'Mya',     emoji: '🌟', fur: 0xe6ccb2, acc: 0xc77dff, badge: '#5a327d', passive: '+12% Speed & nimble dodge',           specName: 'Starburst',       specDesc: 'Heal + speed shockwave',        speed: 1.12, dmg: 1.02, hp: 100, disc: 1.0,  rate: 1.08, crit: 0.14, pts: 1.05, babies: false },
-      { id: 'mirrat',  name: 'MirRat',  real: 'Miriam',  emoji: '🎀', fur: 0xe5b8a4, acc: 0xff4d6d, badge: '#85243b', passive: 'Twin Power (+15% Damage & Crit)',     specName: 'Double Vision',   specDesc: 'Twin 360° turret burst',        speed: 1.05, dmg: 1.15, hp: 105, disc: 1.0,  rate: 1.02, crit: 0.25, pts: 1.0,  babies: false },
+      { id: 'canrat',  name: 'CanRat',  real: 'Cannon',  fur: 0x8d99ae, furHex: '#8d99ae', acc: 0x2ec4b6, accHex: '#2ec4b6', passive: '+15% Speed & fast Dash',              specName: 'Sugar Rush',      specDesc: '5s double fire rate',       speed: 1.15, dmg: 1.0,  hp: 100, disc: 1.0,  rate: 1.0,  crit: 0.12, pts: 1.0,  babies: false },
+      { id: 'abrat',   name: 'Abrat',   real: 'Abigail', fur: 0xe9a87c, furHex: '#e9a87c', acc: 0xd90429, accHex: '#d90429', passive: '+18% Weapon Damage',                  specName: 'Tinsel Shockwave',specDesc: 'Huge 360° blast',           speed: 1.02, dmg: 1.18, hp: 105, disc: 1.0,  rate: 1.0,  crit: 0.14, pts: 1.0,  babies: false },
+      { id: 'calrat',  name: 'CalRat',  real: 'Caleb',   fur: 0x5c677d, furHex: '#5c677d', acc: 0x00f5d4, accHex: '#00f5d4', passive: '+20% Crit & bonus drops',             specName: 'Security Hack',   specDesc: 'Freezes enemies 4.5s',      speed: 1.06, dmg: 1.05, hp: 100, disc: 1.0,  rate: 1.0,  crit: 0.30, pts: 1.05, babies: false },
+      { id: 'heidrat', name: 'HeidRat', real: 'Heidi',   fur: 0xc9ada7, furHex: '#c9ada7', acc: 0xffd166, accHex: '#ffd166', passive: '+30 Max HP & heals each round',       specName: 'Cocoa Aura',      specDesc: '+45 HP + knockback ring',   speed: 1.0,  dmg: 1.0,  hp: 130, disc: 1.0,  rate: 1.0,  crit: 0.10, pts: 1.0,  babies: false },
+      { id: 'jacerat', name: 'JaceRat', real: 'Jason',   fur: 0x6c757d, furHex: '#6c757d', acc: 0x3a86ff, accHex: '#3a86ff', passive: '15% Shop Discount',                   specName: 'Firework Barrage',specDesc: '6 explosive rockets',       speed: 1.0,  dmg: 1.05, hp: 110, disc: 0.85, rate: 1.05, crit: 0.12, pts: 1.0,  babies: false },
+      { id: 'mikerat', name: 'MikeRat', real: 'Michael', fur: 0x7f5539, furHex: '#8d6245', acc: 0xe63946, accHex: '#e63946', passive: 'Heavy knockback on every hit',        specName: 'Sleigh Slam',     specDesc: 'Stuns & blasts nearby foes',speed: 1.0,  dmg: 1.12, hp: 115, disc: 1.0,  rate: 0.96, crit: 0.14, pts: 1.0,  babies: false },
+      { id: 'abbyrat', name: 'AbbyRat', real: 'Abby',    fur: 0xdcb8a2, furHex: '#dcb8a2', acc: 0xff70a6, accHex: '#ff70a6', passive: '+15% Faster Attack Speed',            specName: 'Holiday Sparkle', specDesc: '9-way ornament fan burst',  speed: 1.06, dmg: 1.0,  hp: 100, disc: 1.0,  rate: 1.15, crit: 0.14, pts: 1.0,  babies: false },
+      { id: 'emrat',   name: 'EmRat',   real: 'Emilee',  fur: 0xd4a373, furHex: '#d4a373', acc: 0x90e0ef, accHex: '#90e0ef', passive: 'Starts with Baby CalRat, SopRat & AdRat!', specName: 'Baby Swarm', specDesc: 'Baby rats go turbo!',       speed: 1.04, dmg: 0.98, hp: 110, disc: 1.0,  rate: 1.0,  crit: 0.12, pts: 1.05, babies: true },
+      { id: 'norat',   name: 'NoRat',   real: 'Noah',    fur: 0x6b705c, furHex: '#7d846c', acc: 0xf4a261, accHex: '#f4a261', passive: 'Starts with Baby CalRat, SopRat & AdRat!', specName: 'Dad Shield', specDesc: '3s shield + baby turbo!',   speed: 1.02, dmg: 1.04, hp: 115, disc: 1.0,  rate: 1.0,  crit: 0.12, pts: 1.0,  babies: true },
+      { id: 'errat',   name: 'ErRat',   real: 'Eric',    fur: 0x8a817c, furHex: '#8a817c', acc: 0x8ac926, accHex: '#8ac926', passive: '+20% Bonus Points on kills',          specName: 'Mint Magnet',     specDesc: 'Vacuums loot + 2x pts 6s',  speed: 1.05, dmg: 1.0,  hp: 105, disc: 1.0,  rate: 1.04, crit: 0.12, pts: 1.20, babies: false },
+      { id: 'matrat',  name: 'MatRat',  real: 'Matthew', fur: 0x9a8c98, furHex: '#9a8c98', acc: 0x4cc9f0, accHex: '#4cc9f0', passive: 'Ultra-fast Turbo Dash cooldown',      specName: 'Blizzard Dash',   specDesc: 'Frost nova + speed surge',  speed: 1.12, dmg: 1.04, hp: 100, disc: 1.0,  rate: 1.05, crit: 0.14, pts: 1.0,  babies: false },
+      { id: 'anrat',   name: 'AnRat',   real: 'Andrew',  fur: 0x5f6f52, furHex: '#6e825f', acc: 0xffb703, accHex: '#ffb703', passive: 'Faster shots & high accuracy',        specName: 'Laser Chess',     specDesc: '5 giant piercing Rooks',    speed: 1.02, dmg: 1.10, hp: 105, disc: 1.0,  rate: 1.06, crit: 0.18, pts: 1.0,  babies: false },
+      { id: 'myrat',   name: 'MyRat',   real: 'Mya',     fur: 0xe6ccb2, furHex: '#e6ccb2', acc: 0xc77dff, accHex: '#c77dff', passive: '+12% Speed & nimble dodge',           specName: 'Starburst',       specDesc: 'Heal + speed shockwave',    speed: 1.12, dmg: 1.02, hp: 100, disc: 1.0,  rate: 1.08, crit: 0.14, pts: 1.05, babies: false },
+      { id: 'mirrat',  name: 'MirRat',  real: 'Miriam',  fur: 0xe5b8a4, furHex: '#e5b8a4', acc: 0xff4d6d, accHex: '#ff4d6d', passive: 'Twin Power (+15% Damage & Crit)',     specName: 'Double Vision',   specDesc: 'Twin 360° turret burst',    speed: 1.05, dmg: 1.15, hp: 105, disc: 1.0,  rate: 1.02, crit: 0.25, pts: 1.0,  babies: false },
     ];
 
     const SKINS = [
-      { id: 'santa',   name: '🎅 Classic Santa',       unlockRound: 0 },
-      { id: 'sweater', name: '🧶 Ugly Xmas Sweater',   unlockRound: 0 },
-      { id: 'ski',     name: '🎿 Ski / Snowboard',     unlockRound: 0 },
-      { id: 'mtb',     name: '🚵 Action / Bike Gear',  unlockRound: 0 },
-      { id: 'formal',  name: '🎩 Xmas Eve Formal',     unlockRound: 0 },
-      { id: 'tux',     name: '🕶️ Double-Agent Tux',    unlockRound: 0 },
-      { id: 'gold',    name: '🥇 24K Gold Rat (Rd 5+)',unlockRound: 5 },
+      { id: 'santa',   name: 'Classic Santa',      sub: 'Festive red hat',       unlockRound: 0, bg: '#5e141d' },
+      { id: 'sweater', name: 'Ugly Xmas Sweater',  sub: 'Holiday knitwear',      unlockRound: 0, bg: '#154d34' },
+      { id: 'ski',     name: 'Ski & Snowboard',    sub: 'Beanie + snow goggles', unlockRound: 0, bg: '#0c4a6e' },
+      { id: 'mtb',     name: 'Action Bike Gear',   sub: 'Pro helmet & jersey',   unlockRound: 0, bg: '#6b1d1d' },
+      { id: 'formal',  name: 'Xmas Eve Formal',    sub: 'Top hat & gold bow',    unlockRound: 0, bg: '#2c2538' },
+      { id: 'tux',     name: 'Double-Agent Tux',   sub: 'Black suit + visor',    unlockRound: 0, bg: '#0d3b42' },
+      { id: 'gold',    name: '24K Gold Rat',       sub: 'Unlock at Round 5+',    unlockRound: 5, bg: '#6b4f0b' },
     ];
 
     const WEAPONS = [
-      { id: 0, name: 'Christmas Toffee', cost: 0,    cd: 0.34, dmg: 26, desc: 'Sticky caramel-chocolate bombs! Splash damage + slows enemies.' },
-      { id: 1, name: 'Chess Board',      cost: 450,  cd: 0.50, dmg: 46, desc: 'Slams out 3 explosive 3D Rooks & Knights with heavy knockback!' },
-      { id: 2, name: 'Mark Rober Gun',   cost: 950,  cd: 0.11, dmg: 18, desc: 'Over-engineered glitter hydro-cannon! Rapid stream + pushback.' },
-      { id: 3, name: 'Christmas Tree',   cost: 1600, cd: 0.62, dmg: 60, desc: '360° lit pine tornado firing explosive glowing ornaments!' },
-      { id: 4, name: 'Super Yo-Yo',      cost: 2800, cd: 0.26, dmg: 92, desc: 'MYTHIC ULTIMATE! Blazing plasma boomerang + neon shockwave ring!' },
+      { id: 0, name: 'Christmas Toffee', rarity: 'STARTER', rCls: 'r-stat',   cost: 0,    cd: 0.34, dmg: 26, desc: 'Sticky caramel bombs! Splash damage + slows enemies.' },
+      { id: 1, name: 'Chess Board',      rarity: 'RARE',    rCls: 'r-rare',   cost: 450,  cd: 0.50, dmg: 46, desc: 'Launches 3 explosive 3D Rooks & Knights with knockback!' },
+      { id: 2, name: 'Mark Rober Gun',   rarity: 'EPIC',    rCls: 'r-epic',   cost: 950,  cd: 0.11, dmg: 18, desc: 'Over-engineered glitter hydro-cannon! Rapid stream!' },
+      { id: 3, name: 'Christmas Tree',   rarity: 'LEGEND',  rCls: 'r-legend', cost: 1600, cd: 0.62, dmg: 60, desc: '360° lit pine tornado firing explosive ornaments!' },
+      { id: 4, name: 'Super Yo-Yo',      rarity: 'MYTHIC',  rCls: 'r-mythic', cost: 2800, cd: 0.26, dmg: 92, desc: 'ULTIMATE! Blazing plasma boomerang + neon shockwave!' },
     ];
+
+    // Custom Illustrated Rat Portrait SVG
+    function makeRatPortraitSVG(ch) {
+      return `<svg viewBox="0 0 80 80" width="60" height="60">
+        <circle cx="21" cy="24" r="14" fill="${ch.furHex}" stroke="#1a100e" stroke-width="2.5"/>
+        <circle cx="21" cy="24" r="8.5" fill="#ffa6b8"/>
+        <circle cx="59" cy="24" r="14" fill="${ch.furHex}" stroke="#1a100e" stroke-width="2.5"/>
+        <circle cx="59" cy="24" r="8.5" fill="#ffa6b8"/>
+        <ellipse cx="40" cy="44" rx="22" ry="20" fill="${ch.furHex}" stroke="#1a100e" stroke-width="2.5"/>
+        <path d="M22 57 Q40 68 58 57 L54 67 Q40 73 26 67 Z" fill="${ch.accHex}" stroke="#1a100e" stroke-width="2"/>
+        <circle cx="32" cy="40" r="3.6" fill="#141111"/><circle cx="33.2" cy="38.8" r="1.2" fill="#fff"/>
+        <circle cx="48" cy="40" r="3.6" fill="#141111"/><circle cx="49.2" cy="38.8" r="1.2" fill="#fff"/>
+        <ellipse cx="40" cy="49" rx="5.5" ry="3.8" fill="#ff8fa3" stroke="#1a100e" stroke-width="1.5"/>
+        <path d="M16 47 L28 48 M16 52 L28 51 M64 47 L52 48 M64 52 L52 51" stroke="#fff8ee" stroke-width="1.6" stroke-linecap="round" opacity="0.8"/>
+        ${ch.id === 'abrat' ? '<polygon points="28,22 33,10 40,18 47,10 52,22" fill="#ffd166" stroke="#1a100e" stroke-width="1.8"/>' : ''}
+        ${ch.id === 'calrat' ? '<rect x="24" y="35" width="32" height="9" rx="3" fill="#00f5d4" stroke="#1a100e" stroke-width="2"/>' : ''}
+      </svg>`;
+    }
+
+    // Custom Illustrated Skin SVG
+    function makeSkinSVG(id) {
+      const svgs = {
+        santa:   `<svg viewBox="0 0 64 64" width="52" height="52"><path d="M12 44 C18 14 42 10 52 26 L44 44 Z" fill="#d90429" stroke="#1a100e" stroke-width="2.5"/><rect x="10" y="40" width="38" height="10" rx="5" fill="#fff" stroke="#1a100e" stroke-width="2"/><circle cx="53" cy="27" r="6" fill="#fff" stroke="#1a100e" stroke-width="2"/></svg>`,
+        sweater: `<svg viewBox="0 0 64 64" width="52" height="52"><path d="M16 18 L24 14 H40 L48 18 L56 32 L48 38 L44 30 V52 H20 V30 L16 38 L8 32 Z" fill="#1b6e4b" stroke="#1a100e" stroke-width="2.5"/><rect x="20" y="32" width="24" height="8" fill="#d90429"/><polygon points="32,20 26,30 38,30" fill="#ffd166"/></svg>`,
+        ski:     `<svg viewBox="0 0 64 64" width="52" height="52"><path d="M16 32 A16 16 0 0 1 48 32 Z" fill="#ff6b35" stroke="#1a100e" stroke-width="2.5"/><circle cx="32" cy="13" r="5" fill="#fff" stroke="#1a100e" stroke-width="2"/><rect x="12" y="30" width="40" height="18" rx="8" fill="#00b4d8" stroke="#1a100e" stroke-width="2.5"/><path d="M18 36 L26 42 M26 36 L34 42" stroke="#fff" stroke-width="2.5" opacity="0.7" stroke-linecap="round"/></svg>`,
+        mtb:     `<svg viewBox="0 0 64 64" width="52" height="52"><path d="M12 40 C12 18 50 18 52 38 L58 40 L48 44 H14 Z" fill="#2ec4b6" stroke="#1a100e" stroke-width="2.5"/><path d="M44 34 L58 37 L54 42 L42 40 Z" fill="#1b263b"/><path d="M20 26 L36 24" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
+        formal:  `<svg viewBox="0 0 64 64" width="52" height="52"><rect x="20" y="10" width="24" height="24" rx="2" fill="#1d1e2c" stroke="#1a100e" stroke-width="2.5"/><rect x="20" y="28" width="24" height="5" fill="#ffd166"/><rect x="12" y="33" width="40" height="5" rx="2.5" fill="#1d1e2c"/><polygon points="20,46 32,51 20,56" fill="#ffd166" stroke="#1a100e" stroke-width="1.8"/><polygon points="44,46 32,51 44,56" fill="#ffd166" stroke="#1a100e" stroke-width="1.8"/><circle cx="32" cy="51" r="3" fill="#fff"/></svg>`,
+        tux:     `<svg viewBox="0 0 64 64" width="52" height="52"><rect x="10" y="18" width="44" height="14" rx="4" fill="#00f5d4" stroke="#1a100e" stroke-width="2.5"/><path d="M16 42 L32 54 L48 42 V56 H16 Z" fill="#141418" stroke="#1a100e" stroke-width="2"/><polygon points="26,42 32,48 38,42" fill="#d90429"/></svg>`,
+        gold:    `<svg viewBox="0 0 64 64" width="52" height="52"><polygon points="10,48 14,20 25,33 32,14 39,33 50,20 54,48" fill="#ffd166" stroke="#1a100e" stroke-width="2.5"/><circle cx="32" cy="38" r="4.5" fill="#e63946"/><circle cx="20" cy="40" r="3" fill="#00f5d4"/><circle cx="44" cy="40" r="3" fill="#00f5d4"/></svg>`,
+      };
+      return svgs[id] || '';
+    }
+
+    // Custom Illustrated Shop Icons SVG
+    function makeShopSVG(key) {
+      const m = {
+        w1: `<svg viewBox="0 0 56 56" width="44" height="44"><rect x="8" y="8" width="40" height="40" rx="5" fill="#f8f0dc" stroke="#1a100e" stroke-width="2.5"/><rect x="8" y="8" width="20" height="20" fill="#2b2d42"/><rect x="28" y="28" width="20" height="20" fill="#2b2d42"/><path d="M22 40 H34 L32 22 H35 V16 H31 V19 H29 V16 H27 V19 H25 V16 H21 V22 H24 Z" fill="#ffd166" stroke="#1a100e" stroke-width="2"/></svg>`,
+        w2: `<svg viewBox="0 0 56 56" width="44" height="44"><rect x="8" y="22" width="32" height="14" rx="4" fill="#00b4d8" stroke="#1a100e" stroke-width="2.5"/><rect x="14" y="13" width="18" height="9" rx="4" fill="#ff9f1c" stroke="#1a100e" stroke-width="2"/><rect x="38" y="25" width="10" height="8" rx="2" fill="#ffd166" stroke="#1a100e" stroke-width="2"/><path d="M14 36 L11 47 H19 L21 36 Z" fill="#023e8a" stroke="#1a100e" stroke-width="2"/><circle cx="51" cy="29" r="3" fill="#72efdd"/></svg>`,
+        w3: `<svg viewBox="0 0 56 56" width="44" height="44"><rect x="24" y="42" width="8" height="8" fill="#6b3e26"/><polygon points="28,8 12,44 44,44" fill="#165b33" stroke="#1a100e" stroke-width="2.5"/><circle cx="28" cy="10" r="4" fill="#ffd166"/><circle cx="24" cy="24" r="3" fill="#ff4d6d"/><circle cx="33" cy="30" r="3" fill="#4cc9f0"/><circle cx="22" cy="37" r="3" fill="#ffd166"/></svg>`,
+        w4: `<svg viewBox="0 0 56 56" width="44" height="44"><circle cx="28" cy="28" r="19" fill="#ff006e" stroke="#ffd166" stroke-width="4"/><circle cx="28" cy="28" r="10" fill="#ffd166"/><circle cx="28" cy="28" r="4" fill="#fff"/><path d="M28 9 Q48 4 50 18" fill="none" stroke="#72efdd" stroke-width="2.5" stroke-dasharray="4 3"/></svg>`,
+        spd: `<svg viewBox="0 0 56 56" width="44" height="44"><polygon points="32,6 12,32 27,32 23,50 44,24 29,24" fill="#ffd166" stroke="#1a100e" stroke-width="2.5"/></svg>`,
+        dmg: `<svg viewBox="0 0 56 56" width="44" height="44"><polygon points="28,6 34,20 49,20 37,29 42,44 28,35 14,44 19,29 7,20 22,20" fill="#ff595e" stroke="#ffd166" stroke-width="2.5"/></svg>`,
+        hp:  `<svg viewBox="0 0 56 56" width="44" height="44"><rect x="13" y="18" width="24" height="26" rx="5" fill="#e63946" stroke="#1a100e" stroke-width="2.5"/><path d="M37 23 H42 A5 5 0 0 1 42 35 H37" fill="none" stroke="#ffd166" stroke-width="3.5"/><ellipse cx="25" cy="19" rx="10" ry="3.5" fill="#fff8ee"/><path d="M20 12 Q22 8 20 5 M28 12 Q30 8 28 5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+        rate:`<svg viewBox="0 0 56 56" width="44" height="44"><circle cx="28" cy="28" r="14" fill="none" stroke="#4cc9f0" stroke-width="6" stroke-dasharray="7 4"/><circle cx="28" cy="28" r="6" fill="#ffd166"/></svg>`,
+        baby:`<svg viewBox="0 0 56 56" width="44" height="44"><circle cx="16" cy="34" r="9" fill="#b8c0ff" stroke="#1a100e" stroke-width="2"/><circle cx="40" cy="34" r="9" fill="#cdeac0" stroke="#1a100e" stroke-width="2"/><circle cx="28" cy="24" r="11" fill="#ffc8dd" stroke="#1a100e" stroke-width="2"/><circle cx="25" cy="23" r="1.8" fill="#111"/><circle cx="31" cy="23" r="1.8" fill="#111"/></svg>`,
+        heal:`<svg viewBox="0 0 56 56" width="44" height="44"><rect x="22" y="10" width="12" height="36" rx="3" fill="#06d6a0" stroke="#1a100e" stroke-width="2"/><rect x="10" y="22" width="36" height="12" rx="3" fill="#06d6a0" stroke="#1a100e" stroke-width="2"/></svg>`,
+      };
+      return m[key] || '';
+    }
 
     // =========================================================
     // 2. AUDIO ENGINE (HOLIDAY SYNTH + CANNON'S 9 .M4A VOICES)
@@ -381,13 +662,8 @@
 
     class FamilyAudio {
       constructor() {
-        this.ctx = null;
-        this.muted = false;
-        this.mode = 'menu';
-        this.step = 0;
-        this.timer = null;
-        this.lastPlayed = {};
-        this.currentVoice = null;
+        this.ctx = null; this.muted = false; this.mode = 'menu';
+        this.step = 0; this.timer = null; this.lastPlayed = {}; this.currentVoice = null;
       }
       init() {
         if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -400,17 +676,14 @@
         if (cooldownMs && now - (this.lastPlayed[filename] || 0) < cooldownMs) return;
         this.lastPlayed[filename] = now;
         try {
-          if (this.currentVoice) {
-            this.currentVoice.pause();
-            this.currentVoice.currentTime = 0;
-          }
+          if (this.currentVoice) { this.currentVoice.pause(); this.currentVoice.currentTime = 0; }
           const a = new Audio(`${VOICE_FOLDER}/${filename}.m4a`);
           a.volume = 1.0;
           this.currentVoice = a;
           a.play().catch(() => {});
         } catch (e) {}
       }
-      tone(freq, dur, type = 'triangle', vol = 0.045, slide = null) {
+      tone(freq, dur, type = 'triangle', vol = 0.042, slide = null) {
         if (!this.ctx || this.muted) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
@@ -421,7 +694,7 @@
         osc.connect(g); g.connect(this.ctx.destination);
         osc.start(now); osc.stop(now + dur);
       }
-      bell(dur = 0.045, vol = 0.022) {
+      bell(dur = 0.045, vol = 0.02) {
         if (!this.ctx || this.muted) return;
         const len = Math.floor(this.ctx.sampleRate * dur);
         const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -434,19 +707,19 @@
       }
       sfx(name) {
         if (!this.ctx || this.muted) return;
-        if (name === 'toffee') this.tone(330, 0.13, 'sine', 0.08, 125);
-        if (name === 'chess')  { this.tone(150, 0.2, 'sawtooth', 0.09, 55); this.bell(0.1, 0.05); }
-        if (name === 'water')  { this.tone(640, 0.06, 'sine', 0.04, 990); this.bell(0.04, 0.025); }
-        if (name === 'tree')   { this.tone(240, 0.18, 'triangle', 0.08, 490); this.bell(0.09, 0.04); }
-        if (name === 'yoyo')   { this.tone(880, 0.16, 'sawtooth', 0.075, 340); this.tone(1320, 0.11, 'sine', 0.06, 660); }
-        if (name === 'pickup') this.tone(680, 0.09, 'sine', 0.065, 1020);
-        if (name === 'dash')   this.tone(420, 0.11, 'sine', 0.06, 860);
-        if (name === 'hit')    this.tone(185, 0.08, 'square', 0.055, 75);
-        if (name === 'hurt')   this.tone(155, 0.22, 'sawtooth', 0.09, 60);
-        if (name === 'fanfare')[523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.18, 'triangle', 0.07), i * 65));
+        if (name === 'toffee') this.tone(330, 0.13, 'sine', 0.075, 125);
+        if (name === 'chess')  { this.tone(150, 0.2, 'sawtooth', 0.085, 55); this.bell(0.1, 0.045); }
+        if (name === 'water')  { this.tone(640, 0.06, 'sine', 0.04, 990); this.bell(0.04, 0.022); }
+        if (name === 'tree')   { this.tone(240, 0.18, 'triangle', 0.075, 490); this.bell(0.09, 0.035); }
+        if (name === 'yoyo')   { this.tone(880, 0.16, 'sawtooth', 0.07, 340); this.tone(1320, 0.11, 'sine', 0.055, 660); }
+        if (name === 'pickup') this.tone(680, 0.09, 'sine', 0.06, 1020);
+        if (name === 'dash')   this.tone(420, 0.11, 'sine', 0.055, 860);
+        if (name === 'hit')    this.tone(185, 0.08, 'square', 0.05, 75);
+        if (name === 'hurt')   this.tone(155, 0.22, 'sawtooth', 0.085, 60);
+        if (name === 'fanfare')[523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.18, 'triangle', 0.065), i * 65));
       }
       loop() {
-        const cozy = [523, 659, 784, 659, 587, 784, 880, 784];
+        const cozy  = [523, 659, 784, 659, 587, 784, 880, 784];
         const fight = [659,659,659,0, 659,659,659,0, 659,784,523,587, 659,0,0,0, 698,698,698,698, 698,659,659,659, 784,784,698,587, 523,0,392,0];
         const boss  = [440,523,659,587, 523,440,392,440, 440,523,659,784, 880,784,659,587];
         const bass  = [130,130,196,196, 174,174,196,196];
@@ -455,17 +728,17 @@
             const s = this.step;
             if (this.mode === 'boss') {
               const n = boss[s % boss.length];
-              this.tone(n, 0.13, 'sawtooth', 0.032);
-              this.tone(n / 4, 0.14, 'square', 0.036);
-              if (s % 2 === 0) this.bell(0.04, 0.02);
-              if (player.weapon === 4 && s % 2 === 1) this.tone(n * 2, 0.08, 'triangle', 0.03);
+              this.tone(n, 0.13, 'sawtooth', 0.03);
+              this.tone(n / 4, 0.14, 'square', 0.032);
+              if (s % 2 === 0) this.bell(0.04, 0.018);
+              if (player.weapon === 4 && s % 2 === 1) this.tone(n * 2, 0.08, 'triangle', 0.028);
             } else if (this.mode === 'round') {
               const n = fight[s % fight.length];
-              if (n > 0) this.tone(n, 0.13, 'triangle', 0.036);
-              if (s % 2 === 0) this.tone(bass[Math.floor(s / 2) % bass.length], 0.16, 'sine', 0.036);
-              if (s % 2 === 1) this.bell(0.035, 0.016);
+              if (n > 0) this.tone(n, 0.13, 'triangle', 0.034);
+              if (s % 2 === 0) this.tone(bass[Math.floor(s / 2) % bass.length], 0.16, 'sine', 0.034);
+              if (s % 2 === 1) this.bell(0.035, 0.015);
             } else {
-              if (s % 2 === 0) this.tone(cozy[(s / 2) % cozy.length], 0.34, 'sine', 0.025);
+              if (s % 2 === 0) this.tone(cozy[(s / 2) % cozy.length], 0.34, 'sine', 0.022);
             }
             this.step++;
           }
@@ -477,16 +750,16 @@
     const audio = new FamilyAudio();
 
     // =========================================================
-    // 3. LEADERBOARD & UNLOCK TRACKING
+    // 3. LEADERBOARD
     // =========================================================
-    const RECORD_KEY = 'silent_rat_endless_records_v2';
+    const RECORD_KEY = 'silent_rat_endless_records_v3';
     function getRecords() {
       const raw = localStorage.getItem(RECORD_KEY);
       if (raw) return JSON.parse(raw);
       return [
-        { player: 'Abigail', rat: 'Abrat',   round: 4, score: 3400, time: '2:45' },
-        { player: 'Caleb',   rat: 'CalRat',  round: 3, score: 2550, time: '2:05' },
-        { player: 'Cannon',  rat: 'CanRat',  round: 3, score: 2200, time: '1:58' },
+        { player: 'Abigail', rat: 'Abrat',  round: 4, score: 3400, time: '2:45' },
+        { player: 'Caleb',   rat: 'CalRat', round: 3, score: 2550, time: '2:05' },
+        { player: 'Cannon',  rat: 'CanRat', round: 3, score: 2200, time: '1:58' },
       ];
     }
     function getBestRound() {
@@ -504,14 +777,14 @@
     function renderRecords() {
       const list = getRecords();
       document.getElementById('menu-scores').innerHTML = list.map((r, i) =>
-        `<tr><td>${i + 1}</td><td><b>${r.player}</b></td><td>${r.rat}</td><td style="color:#ffd166;"><b>Rd ${r.round}</b></td><td>${r.score.toLocaleString()}</td><td>${r.time}</td></tr>`
+        `<tr><td>${i + 1}</td><td><b>${r.player}</b></td><td>${r.rat}</td><td style="color:#ffd166;"><b>Rd ${r.round}</b></td><td>${r.score.toLocaleString()}</td></tr>`
       ).join('');
       const best = list[0];
-      if (best) document.getElementById('record-text').textContent = `🏆 Record: Rd ${best.round} (${best.player})`;
+      if (best) document.getElementById('record-text').textContent = `🏆 Rd ${best.round} (${best.player})`;
     }
 
     // =========================================================
-    // 4. PROCEDURAL REALISTIC TEXTURES (WOOD, RUG, STONE, ART)
+    // 4. PROCEDURAL TEXTURES & COZY 3D LIVING ROOM
     // =========================================================
     function makeWoodTexture() {
       const c = document.createElement('canvas'); c.width = 512; c.height = 512;
@@ -528,13 +801,10 @@
         }
         const vx = ((i * 173 + 90) % 440) + 30;
         g.fillStyle = 'rgba(22, 10, 4, 0.55)';
-        g.fillRect(vx, i * ph, 3, ph);
-        g.fillRect(0, (i + 1) * ph - 2, 512, 2);
+        g.fillRect(vx, i * ph, 3, ph); g.fillRect(0, (i + 1) * ph - 2, 512, 2);
       }
       const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(4, 4);
-      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 4); tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
@@ -552,8 +822,7 @@
         g.beginPath(); g.moveTo(0, -110); g.lineTo(24, -30); g.lineTo(-24, -30); g.closePath(); g.fill();
       }
       g.restore();
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
@@ -569,9 +838,7 @@
           g.fillRect(x * 64 + off + 3, y * 32 + 3, 58, 26);
         }
       }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.colorSpace = THREE.SRGBColorSpace;
+      const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
@@ -582,14 +849,12 @@
         const grad = g.createLinearGradient(0, 0, 0, 360);
         grad.addColorStop(0, '#0d1b3e'); grad.addColorStop(0.65, '#1e3c6e'); grad.addColorStop(1, '#dcebf7');
         g.fillStyle = grad; g.fillRect(0, 0, 512, 360);
-        // Starry winter night + snow hills
         g.fillStyle = '#fff5cc';
         for (let i = 0; i < 45; i++) g.fillRect((i * 73) % 512, (i * 41) % 200, 3, 3);
         g.beginPath(); g.arc(415, 78, 34, 0, Math.PI * 2); g.fillStyle = '#ffe999'; g.fill();
         g.fillStyle = '#eaf4fc';
         g.beginPath(); g.arc(140, 390, 210, Math.PI, 0); g.fill();
         g.beginPath(); g.arc(380, 400, 200, Math.PI, 0); g.fill();
-        // Banner text
         g.fillStyle = '#ffd166'; g.font = 'bold 34px Georgia, serif'; g.textAlign = 'center';
         g.fillText('MERRY CHRISTMAS', 256, 145);
         g.fillStyle = '#ffffff'; g.font = 'bold 24px sans-serif';
@@ -617,18 +882,14 @@
         g.fillStyle = '#d90429'; g.fillRect(212, 206, 88, 16);
       }
       g.strokeStyle = '#e9c46a'; g.lineWidth = 12; g.strokeRect(10, 10, 492, 340);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
-    // =========================================================
-    // 5. THREE.JS COZY REALISTIC LIVING ROOM SCENE
-    // =========================================================
     const container = document.getElementById('game-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x160f0d);
-    scene.fog = new THREE.Fog(0x160f0d, 36, 72);
+    scene.fog = new THREE.Fog(0x160f0d, 36, 74);
 
     const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 150);
     camera.position.set(0, 17, 21);
@@ -639,132 +900,97 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.14;
     container.appendChild(renderer.domElement);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
-    const hemiLight = new THREE.HemisphereLight(0xffe9cc, 0x361f16, 0.72);
-    scene.add(hemiLight);
-
-    const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.15);
+    scene.add(new THREE.HemisphereLight(0xffe9cc, 0x361f16, 0.78));
+    const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.2);
     keyLight.position.set(14, 26, 16);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.left = -25; keyLight.shadow.camera.right = 25;
     keyLight.shadow.camera.top = 25; keyLight.shadow.camera.bottom = -25;
-    keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
 
     const fireLight = new THREE.PointLight(0xff7b29, 4.2, 28, 1.4);
-    fireLight.position.set(0, 2.5, -14.5);
-    scene.add(fireLight);
+    fireLight.position.set(0, 2.5, -14.5); scene.add(fireLight);
 
-    const treeLight = new THREE.PointLight(0xffd166, 2.4, 22, 1.4);
-    treeLight.position.set(-14.5, 4.5, -13);
-    scene.add(treeLight);
+    const showcaseLight = new THREE.PointLight(0xffe6b3, 3.0, 14, 1.2);
+    showcaseLight.position.set(2.2, 4.0, 13.0); scene.add(showcaseLight);
 
-    const roomGroup = new THREE.Group();
-    scene.add(roomGroup);
-    const dynamicGroup = new THREE.Group();
-    scene.add(dynamicGroup);
+    const roomGroup = new THREE.Group(); scene.add(roomGroup);
+    const dynamicGroup = new THREE.Group(); scene.add(dynamicGroup);
 
-    // Hardwood Floor
+    // Hardwood Floor & Rug
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(42, 38),
       new THREE.MeshStandardMaterial({ map: makeWoodTexture(), roughness: 0.38, metalness: 0.08 })
     );
-    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
-    roomGroup.add(floor);
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; roomGroup.add(floor);
 
-    // Center Woven Christmas Rug
     const rug = new THREE.Mesh(
       new THREE.PlaneGeometry(20, 15),
-      new THREE.MeshStandardMaterial({ map: makeRugTexture(), roughness: 0.92, metalness: 0.0 })
+      new THREE.MeshStandardMaterial({ map: makeRugTexture(), roughness: 0.92 })
     );
-    rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.02, 1.5); rug.receiveShadow = true;
-    roomGroup.add(rug);
+    rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.02, 1.5); rug.receiveShadow = true; roomGroup.add(rug);
 
-    // Back Cozy Wall & Trim
+    // Walls, Fireplace, Flames, Stockings & Holiday Art
     const wallMat = new THREE.MeshStandardMaterial({ color: 0x3b2a26, roughness: 0.78 });
     const trimMat = new THREE.MeshStandardMaterial({ color: 0xf4ede1, roughness: 0.5 });
     const backWall = new THREE.Mesh(new THREE.BoxGeometry(42, 12, 0.8), wallMat);
-    backWall.position.set(0, 6, -18.5); backWall.receiveShadow = true; roomGroup.add(backWall);
+    backWall.position.set(0, 6, -18.5); roomGroup.add(backWall);
     const baseBoard = new THREE.Mesh(new THREE.BoxGeometry(42, 0.9, 0.95), trimMat);
     baseBoard.position.set(0, 0.45, -18.45); roomGroup.add(baseBoard);
 
     const railMat = new THREE.MeshStandardMaterial({ color: 0x4a2c1d, roughness: 0.5 });
     [[-20.5, 0, 0.6, 38], [20.5, 0, 0.6, 38], [0, 18.5, 41.6, 0.6]].forEach(([x, z, w, d]) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.75, d), railMat);
-      m.position.set(x, 0.37, z); m.receiveShadow = true; roomGroup.add(m);
+      m.position.set(x, 0.37, z); roomGroup.add(m);
     });
 
-    // Stone Fireplace
-    const stoneMat = new THREE.MeshStandardMaterial({ map: makeStoneTexture(), roughness: 0.85 });
-    const hearth = new THREE.Mesh(new THREE.BoxGeometry(8.2, 5.2, 2.2), stoneMat);
-    hearth.position.set(0, 2.6, -17.2); hearth.castShadow = true; hearth.receiveShadow = true;
-    roomGroup.add(hearth);
-    const firebox = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.6, 1.4), new THREE.MeshStandardMaterial({ color: 0x120906, roughness: 0.95 }));
+    const hearth = new THREE.Mesh(new THREE.BoxGeometry(8.2, 5.2, 2.2), new THREE.MeshStandardMaterial({ map: makeStoneTexture(), roughness: 0.85 }));
+    hearth.position.set(0, 2.6, -17.2); roomGroup.add(hearth);
+    const firebox = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.6, 1.4), new THREE.MeshStandardMaterial({ color: 0x120906 }));
     firebox.position.set(0, 1.3, -16.4); roomGroup.add(firebox);
     const mantle = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.55, 2.7), new THREE.MeshStandardMaterial({ color: 0x4a2a18, roughness: 0.42 }));
-    mantle.position.set(0, 5.35, -17.0); mantle.castShadow = true; roomGroup.add(mantle);
+    mantle.position.set(0, 5.35, -17.0); roomGroup.add(mantle);
 
-    // Animated Fireplace Flames
     const flames = [];
     for (let i = 0; i < 6; i++) {
-      const f = new THREE.Mesh(
-        new THREE.ConeGeometry(0.45 + Math.random() * 0.25, 1.4 + Math.random() * 0.6, 8),
-        new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff7b00 : 0xffd166 })
-      );
-      f.position.set((i - 2.5) * 0.55, 0.85, -16.1);
-      roomGroup.add(f);
+      const f = new THREE.Mesh(new THREE.ConeGeometry(0.45 + Math.random() * 0.25, 1.4 + Math.random() * 0.6, 8), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff7b00 : 0xffd166 }));
+      f.position.set((i - 2.5) * 0.55, 0.85, -16.1); roomGroup.add(f);
       flames.push({ mesh: f, phase: Math.random() * 6 });
     }
-
-    // Hanging Stockings
     [0xd90429, 0x2a9d8f, 0xe63946, 0x1b6e4b, 0xd90429].forEach((col, i) => {
       const sx = -3.0 + i * 1.5;
-      const st = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.95, 0.25), new THREE.MeshStandardMaterial({ color: col, roughness: 0.8 }));
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.95, 0.25), new THREE.MeshStandardMaterial({ color: col }));
       st.position.set(sx, 4.6, -15.65); roomGroup.add(st);
-      const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.22, 0.3), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }));
+      const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.22, 0.3), new THREE.MeshStandardMaterial({ color: 0xffffff }));
       cuff.position.set(sx, 5.02, -15.65); roomGroup.add(cuff);
     });
 
-    // Painted Festive Holiday Art Frames (Zero external photo files needed)
     function addWallArtFrame(x, y, z, w, h, artStyle) {
-      const frame = new THREE.Mesh(
-        new THREE.BoxGeometry(w + 0.45, h + 0.45, 0.24),
-        new THREE.MeshStandardMaterial({ color: 0xd4a343, metalness: 0.65, roughness: 0.28 })
-      );
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.45, h + 0.45, 0.24), new THREE.MeshStandardMaterial({ color: 0xd4a343, metalness: 0.65, roughness: 0.28 }));
       frame.position.set(x, y, z); roomGroup.add(frame);
-      const canvasMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(w, h),
-        new THREE.MeshStandardMaterial({ map: makeHolidayArtTexture(artStyle), roughness: 0.35 })
-      );
-      canvasMesh.position.set(x, y, z + 0.14);
-      roomGroup.add(canvasMesh);
+      const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: makeHolidayArtTexture(artStyle), roughness: 0.35 }));
+      art.position.set(x, y, z + 0.14); roomGroup.add(art);
     }
     addWallArtFrame(0, 8.2, -18.0, 5.4, 3.6, 'center');
     addWallArtFrame(-6.8, 7.6, -18.0, 2.8, 2.2, 'wreath');
     addWallArtFrame(6.8, 7.6, -18.0, 2.8, 2.2, 'snowman');
 
-    // Snowy Winter Windows
     [-12.5, 12.5].forEach(wx => {
-      const glass = new THREE.Mesh(
-        new THREE.PlaneGeometry(4.4, 5.4),
-        new THREE.MeshStandardMaterial({ color: 0x16294a, emissive: 0x122645, emissiveIntensity: 0.7, roughness: 0.15, metalness: 0.5 })
-      );
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 5.4), new THREE.MeshStandardMaterial({ color: 0x16294a, emissive: 0x122645, emissiveIntensity: 0.7, roughness: 0.15, metalness: 0.5 }));
       glass.position.set(wx, 6.8, -18.02); roomGroup.add(glass);
-      const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 5.6, 0.2), trimMat);
-      vBar.position.set(wx, 6.8, -17.95); roomGroup.add(vBar);
-      const hBar = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.22, 0.2), trimMat);
-      hBar.position.set(wx, 6.8, -17.95); roomGroup.add(hBar);
+      const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 5.6, 0.2), trimMat); vBar.position.set(wx, 6.8, -17.95); roomGroup.add(vBar);
+      const hBar = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.22, 0.2), trimMat); hBar.position.set(wx, 6.8, -17.95); roomGroup.add(hBar);
     });
 
-    // Flocked Christmas Trees with Twinkling Lights
     const twinkleBulbs = [];
-    function buildHeroTree(x, z, scale = 1.55) {
+    function buildHeroTree(x, z, scale = 1.5) {
       const g = new THREE.Group();
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.5, 10), new THREE.MeshStandardMaterial({ color: 0x4a2c18 }));
       trunk.position.y = 0.75; g.add(trunk);
@@ -772,46 +998,40 @@
       const snowCap = new THREE.MeshStandardMaterial({ color: 0xf0f7ff, roughness: 0.85 });
       [2.0, 3.4, 4.7, 5.8].forEach((y, i) => {
         const rad = 2.4 - i * 0.48;
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(rad, 2.0, 14), pineMat);
-        cone.position.y = y; cone.castShadow = true; g.add(cone);
-        const frost = new THREE.Mesh(new THREE.TorusGeometry(rad * 0.88, 0.08, 6, 16), snowCap);
-        frost.rotation.x = Math.PI / 2; frost.position.y = y - 0.85; g.add(frost);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(rad, 2.0, 14), pineMat); cone.position.y = y; g.add(cone);
+        const frost = new THREE.Mesh(new THREE.TorusGeometry(rad * 0.88, 0.08, 6, 16), snowCap); frost.rotation.x = Math.PI / 2; frost.position.y = y - 0.85; g.add(frost);
         for (let b = 0; b < 6; b++) {
           const a = (b / 6) * Math.PI * 2 + i;
           const col = [0xff4d6d, 0xffd166, 0x4cc9f0, 0x80ed99][b % 4];
-          const bulb = new THREE.Mesh(
-            new THREE.SphereGeometry(0.14, 8, 8),
-            new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.5, metalness: 0.5, roughness: 0.2 })
-          );
-          bulb.position.set(Math.cos(a) * rad * 0.82, y - 0.5, Math.sin(a) * rad * 0.82);
-          g.add(bulb);
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.5 }));
+          bulb.position.set(Math.cos(a) * rad * 0.82, y - 0.5, Math.sin(a) * rad * 0.82); g.add(bulb);
           twinkleBulbs.push({ mesh: bulb, phase: Math.random() * 6 });
         }
       });
-      const star = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.5),
-        new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffbe0b, emissiveIntensity: 2.0, metalness: 0.8, roughness: 0.15 })
-      );
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.5), new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffbe0b, emissiveIntensity: 2.0, metalness: 0.8 }));
       star.position.y = 7.0; g.add(star);
-      g.position.set(x, 0, z); g.scale.setScalar(scale);
-      roomGroup.add(g);
+      g.position.set(x, 0, z); g.scale.setScalar(scale); roomGroup.add(g);
     }
     buildHeroTree(-15.5, -13.5, 1.45);
     buildHeroTree(15.5, -13.5, 1.15);
 
-    function addDecorGift(x, z, w, h, d, col, rib) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: col, roughness: 0.3, metalness: 0.25 }));
-      m.position.set(x, h / 2, z); m.castShadow = true; m.receiveShadow = true; roomGroup.add(m);
-      const r = new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, h + 0.04, d * 0.2), new THREE.MeshStandardMaterial({ color: rib, metalness: 0.5, roughness: 0.25 }));
-      r.position.copy(m.position); roomGroup.add(r);
-    }
-    addDecorGift(-12.5, -14.2, 1.6, 1.2, 1.5, 0xd90429, 0xffd166);
-    addDecorGift(-16.2, -10.5, 1.4, 1.6, 1.4, 0x2a9d8f, 0xffffff);
-    addDecorGift(13.2, -14.4, 1.5, 1.1, 1.5, 0x457b9d, 0xffd166);
-    addDecorGift(16.2, -11.0, 1.3, 1.4, 1.3, 0xe76f51, 0xffffff);
+    // Lobby Showcase Turntable Pedestal
+    const pedestal = new THREE.Group();
+    const pedBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.1, 2.4, 0.45, 32),
+      new THREE.MeshStandardMaterial({ color: 0x7a121c, roughness: 0.35, metalness: 0.3 })
+    );
+    pedBase.position.y = 0.22; pedestal.add(pedBase);
+    const pedRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.15, 0.08, 12, 36),
+      new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xff9f1c, emissiveIntensity: 0.9, metalness: 0.85 })
+    );
+    pedRing.rotation.x = Math.PI / 2; pedRing.position.y = 0.45; pedestal.add(pedRing);
+    pedestal.position.set(0, 0, 8);
+    scene.add(pedestal);
 
-    // Snow / Sparkle Dust
-    const snowCount = 320;
+    // Snowfall
+    const snowCount = 300;
     const snowGeo = new THREE.BufferGeometry();
     const snowArr = new Float32Array(snowCount * 3);
     for (let i = 0; i < snowCount; i++) {
@@ -823,26 +1043,32 @@
     const snowPoints = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xfff5e4, size: 0.14, transparent: true, opacity: 0.65 }));
     scene.add(snowPoints);
 
-    // Smart Auto-Aim Target Reticle Ring
-    const aimRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.95, 1.22, 24),
-      new THREE.MeshBasicMaterial({ color: 0xffd166, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    // MANUAL SKILL AIM LASER & FLOOR CROSSHAIR (NO AUTO-AIM!)
+    const aimGuide = new THREE.Group();
+    const aimBeam = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.14, 9.5),
+      new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
     );
-    aimRing.rotation.x = -Math.PI / 2;
-    aimRing.visible = false;
-    scene.add(aimRing);
+    aimBeam.rotation.x = -Math.PI / 2;
+    aimBeam.position.set(0, 0.12, 5.2);
+    aimGuide.add(aimBeam);
+    const aimDot = new THREE.Mesh(
+      new THREE.RingGeometry(0.32, 0.52, 20),
+      new THREE.MeshBasicMaterial({ color: 0xff595e, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    );
+    aimDot.rotation.x = -Math.PI / 2;
+    aimDot.position.set(0, 0.14, 10.0);
+    aimGuide.add(aimDot);
+    aimGuide.visible = false;
+    scene.add(aimGuide);
 
     // =========================================================
-    // 6. 3D RAT BUILDER WITH ALL 7 SKINS & BOSSES
+    // 5. 3D RAT & ENEMY MODELS
     // =========================================================
     function buildRatMesh(furColor, accColor, skin = 'santa', scale = 1.0, crown = false) {
       const g = new THREE.Group();
       const isGold = skin === 'gold';
-      const fur = new THREE.MeshStandardMaterial({
-        color: isGold ? 0xffd166 : furColor,
-        roughness: isGold ? 0.18 : 0.62,
-        metalness: isGold ? 0.92 : 0.06
-      });
+      const fur = new THREE.MeshStandardMaterial({ color: isGold ? 0xffd166 : furColor, roughness: isGold ? 0.18 : 0.62, metalness: isGold ? 0.92 : 0.06 });
       const pink = new THREE.MeshStandardMaterial({ color: isGold ? 0xffe699 : 0xffa6b8, roughness: 0.45, metalness: isGold ? 0.6 : 0 });
 
       let torsoCol = isGold ? 0xffc300 : furColor;
@@ -852,12 +1078,8 @@
       if (skin === 'formal')  torsoCol = 0x1d1e2c;
       if (skin === 'tux')     torsoCol = 0x111116;
 
-      const body = new THREE.Mesh(
-        new THREE.SphereGeometry(0.64, 18, 18),
-        new THREE.MeshStandardMaterial({ color: torsoCol, roughness: isGold ? 0.18 : 0.55, metalness: isGold ? 0.9 : 0.08 })
-      );
-      body.scale.set(0.95, 0.88, 1.2); body.position.y = 0.65; body.castShadow = true;
-      g.add(body);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.64, 18, 18), new THREE.MeshStandardMaterial({ color: torsoCol, roughness: isGold ? 0.18 : 0.55, metalness: isGold ? 0.9 : 0.08 }));
+      body.scale.set(0.95, 0.88, 1.2); body.position.y = 0.65; body.castShadow = true; g.add(body);
 
       if (skin === 'sweater') {
         const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.12, 8, 18), new THREE.MeshStandardMaterial({ color: 0xd90429, roughness: 0.7 }));
@@ -868,29 +1090,22 @@
         bow.position.set(0, 0.96, 0.66); g.add(bow);
       }
 
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 18, 18), fur);
-      head.position.set(0, 1.15, 0.45); head.castShadow = true; g.add(head);
-      const snout = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.48, 14), fur);
-      snout.rotation.x = Math.PI / 2; snout.position.set(0, 1.08, 0.88); g.add(snout);
-      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), pink);
-      nose.position.set(0, 1.08, 1.13); g.add(nose);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 18, 18), fur); head.position.set(0, 1.15, 0.45); head.castShadow = true; g.add(head);
+      const snout = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.48, 14), fur); snout.rotation.x = Math.PI / 2; snout.position.set(0, 1.08, 0.88); g.add(snout);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), pink); nose.position.set(0, 1.08, 1.13); g.add(nose);
 
       [-0.36, 0.36].forEach(x => {
-        const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.08, 16), fur);
-        ear.rotation.x = Math.PI / 2; ear.position.set(x, 1.48, 0.34); g.add(ear);
-        const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.09, 12), pink);
-        inner.rotation.x = Math.PI / 2; inner.position.set(x, 1.48, 0.35); g.add(inner);
+        const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.08, 16), fur); ear.rotation.x = Math.PI / 2; ear.position.set(x, 1.48, 0.34); g.add(ear);
+        const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.09, 12), pink); inner.rotation.x = Math.PI / 2; inner.position.set(x, 1.48, 0.35); g.add(inner);
       });
 
       const eyeMat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: crown ? 0xff2266 : 0x000000, emissiveIntensity: 1.4 });
       [-0.17, 0.17].forEach(x => {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 10), eyeMat);
-        eye.position.set(x, 1.24, 0.80); g.add(eye);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 10), eyeMat); eye.position.set(x, 1.24, 0.80); g.add(eye);
       });
 
       const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.09, 10, 18), new THREE.MeshStandardMaterial({ color: accColor, roughness: 0.6 }));
       scarf.rotation.x = Math.PI / 2; scarf.position.set(0, 0.94, 0.2); g.add(scarf);
-
       const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.095, 1.3, 10), pink);
       tail.rotation.x = -Math.PI / 2.6; tail.position.set(0, 0.45, -1.0); g.add(tail);
 
@@ -925,7 +1140,6 @@
         const cr = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.30, 0.32, 6), new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xff9f1c, emissiveIntensity: 0.7, metalness: 0.88, roughness: 0.15 }));
         cr.position.set(0, 1.68, 0.45); g.add(cr);
       }
-
       g.scale.setScalar(scale);
       return g;
     }
@@ -935,947 +1149,76 @@
       if (type === 'nutcracker') {
         const body = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.35, 0.65), new THREE.MeshStandardMaterial({ color: 0xc1121f, roughness: 0.45 }));
         body.position.y = 0.8; body.castShadow = true; g.add(body);
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), new THREE.MeshStandardMaterial({ color: 0xffdab9 }));
-        head.position.y = 1.8; g.add(head);
-        const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.40, 0.68, 12), new THREE.MeshStandardMaterial({ color: 0x1b263b, metalness: 0.4 }));
-        hat.position.y = 2.4; g.add(hat);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), new THREE.MeshStandardMaterial({ color: 0xffdab9 })); head.position.y = 1.8; g.add(head);
+        const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.40, 0.68, 12), new THREE.MeshStandardMaterial({ color: 0x1b263b, metalness: 0.4 })); hat.position.y = 2.4; g.add(hat);
       } else if (type === 'snowman') {
         const snow = new THREE.MeshStandardMaterial({ color: 0xe8f4fa, roughness: 0.75 });
         const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.66, 14, 14), snow); b1.position.y = 0.66; b1.castShadow = true; g.add(b1);
         const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.44, 14, 14), snow); b2.position.y = 1.5; g.add(b2);
-        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 8), new THREE.MeshStandardMaterial({ color: 0xff7b00 }));
-        nose.rotation.x = Math.PI / 2; nose.position.set(0, 1.5, 0.52); g.add(nose);
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 8), new THREE.MeshStandardMaterial({ color: 0xff7b00 })); nose.rotation.x = Math.PI / 2; nose.position.set(0, 1.5, 0.52); g.add(nose);
       } else if (type === 'gingerbread') {
         const gb = new THREE.MeshStandardMaterial({ color: 0x9c5a27, roughness: 0.75 });
         const body = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.45, 0.48), gb); body.position.y = 0.85; body.castShadow = true; g.add(body);
         const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 12), gb); head.position.y = 1.9; g.add(head);
-        const btn = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshStandardMaterial({ color: 0x06d6a0, emissive: 0x06d6a0, emissiveIntensity: 0.8 }));
-        btn.position.set(0, 1.1, 0.28); g.add(btn);
+        const btn = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshStandardMaterial({ color: 0x06d6a0, emissive: 0x06d6a0, emissiveIntensity: 0.8 })); btn.position.set(0, 1.1, 0.28); g.add(btn);
       } else {
         const orb = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 16), new THREE.MeshStandardMaterial({ color: 0x00b4d8, emissive: 0x0077b6, emissiveIntensity: 0.6, metalness: 0.85, roughness: 0.1 }));
         orb.position.y = 1.55; orb.castShadow = true; g.add(orb);
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.06, 8, 22), new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.9, roughness: 0.15 }));
-        ring.rotation.x = Math.PI / 2; ring.position.y = 1.55; g.add(ring);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.06, 8, 22), new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.9, roughness: 0.15 })); ring.rotation.x = Math.PI / 2; ring.position.y = 1.55; g.add(ring);
       }
       return g;
     }
 
     // =========================================================
-    // 7. GAME STATE & BABY RAT COMPANIONS
+    // 6. GAME STATE & LOBBY SHOWCASE INTERACTION
     // =========================================================
     let selectedChar = CHARACTERS[0];
     let selectedSkin = 'santa';
     let state = 'MENU';
-    let round = 1;
-    let survivalSecs = 0;
-    let hitThisRound = false;
-    let screenShake = 0;
-    let freezeTimer = 0;
-    let doublePtsTimer = 0;
-    let rapidFireTimer = 0;
-    let babyTurboTimer = 0;
+    let round = 1, survivalSecs = 0, hitThisRound = false, screenShake = 0;
+    let freezeTimer = 0, doublePtsTimer = 0, rapidFireTimer = 0, babyTurboTimer = 0;
+    let previewSpin = 0, draggingPreview = false, lastDragX = 0;
 
     const player = {
-      mesh: null,
-      hp: 100, maxHp: 100,
+      mesh: null, hp: 100, maxHp: 100,
       pts: 0, totalScore: 0, combo: 1, comboTimer: 0,
       speedLvl: 0, dmgLvl: 0, hpLvl: 0, rateLvl: 0,
-      hasBabies: false,
-      unlocked: [true, false, false, false, false],
-      weapon: 0,
-      dashCd: 0, dashTime: 0, attackCd: 0, invuln: 0, specCd: 0,
+      hasBabies: false, unlocked: [true, false, false, false, false],
+      weapon: 0, dashCd: 0, dashTime: 0, attackCd: 0, invuln: 0, specCd: 0,
       aimDir: new THREE.Vector3(0, 0, -1),
       facing: new THREE.Vector3(0, 0, -1),
     };
-
     let enemies = [], projectiles = [], enemyProjs = [], particles = [], pickups = [], babyRats = [], boss = null;
     let mysterySpawned = false;
 
     function rebuildPlayerMesh() {
       if (player.mesh) scene.remove(player.mesh);
-      player.mesh = buildRatMesh(selectedChar.fur, selectedChar.acc, selectedSkin, 1.0, false);
-      player.mesh.position.set(0, 0, 8);
+      player.mesh = buildRatMesh(selectedChar.fur, selectedChar.acc, selectedSkin, state === 'MENU' ? 1.45 : 1.0, false);
+      player.mesh.position.set(0, state === 'MENU' ? 0.45 : 0, 8);
       scene.add(player.mesh);
+      updateStageCard();
+    }
+
+    function updateStageCard() {
+      const sk = SKINS.find(s => s.id === selectedSkin);
+      document.getElementById('stage-name').textContent = `${selectedChar.name} (${selectedChar.real})`;
+      document.getElementById('stage-skin').textContent = sk ? sk.name : '';
+      document.getElementById('stage-desc').innerHTML =
+        `<b>Passive:</b> ${selectedChar.passive}<br><b>Special [E]:</b> ${selectedChar.specName} — ${selectedChar.specDesc}`;
+      const stats = [
+        { label: 'Speed',  pct: Math.round(((selectedChar.speed - 0.9) / 0.3) * 100), col: '#4cc9f0' },
+        { label: 'Damage', pct: Math.round(((selectedChar.dmg - 0.9) / 0.32) * 100),  col: '#ff595e' },
+        { label: 'Health', pct: Math.round((selectedChar.hp / 135) * 100),            col: '#06d6a0' },
+        { label: 'Crit',   pct: Math.round((selectedChar.crit / 0.32) * 100),         col: '#ffd166' },
+      ];
+      document.getElementById('stage-stats').innerHTML = stats.map(s => `
+        <div class="sbar-row">${s.label}
+          <div class="sbar-track"><div class="sbar-fill" style="width:${Math.min(100, Math.max(25, s.pct))}%; background:${s.col};"></div></div>
+        </div>
+      `).join('');
     }
     rebuildPlayerMesh();
 
-    function spawnBabyRatSquad() {
-      babyRats.forEach(b => dynamicGroup.remove(b.mesh));
-      babyRats = [];
-      const specs = [
-        { name: 'Baby CalRat', fur: 0xb8c0ff, acc: 0x4cc9f0, angle: -2.2 },
-        { name: 'SopRat',      fur: 0xffc8dd, acc: 0xff4d6d, angle:  3.14 },
-        { name: 'AdRat',       fur: 0xcdeac0, acc: 0xffd166, angle:  2.2 },
-      ];
-      specs.forEach(sp => {
-        const m = buildRatMesh(sp.fur, sp.acc, 'santa', 0.44, false);
-        m.position.copy(player.mesh.position).add(new THREE.Vector3(Math.cos(sp.angle) * 2, 0, Math.sin(sp.angle) * 2));
-        dynamicGroup.add(m);
-        babyRats.push({ mesh: m, name: sp.name, angle: sp.angle, cd: 0.8 + Math.random() * 0.8 });
-      });
-    }
-
-    // =========================================================
-    // 8. MENU UI (CHARACTER CARDS & SKINS)
-    // =========================================================
-    function renderCharGrid() {
-      const grid = document.getElementById('char-grid');
-      grid.innerHTML = '';
-      CHARACTERS.forEach(ch => {
-        const card = document.createElement('div');
-        card.className = 'char-card' + (selectedChar.id === ch.id ? ' selected' : '');
-        card.innerHTML = `
-          <div class="avatar" style="background: radial-gradient(circle at 30% 30%, ${ch.badge}, #1c120f);">${ch.emoji}</div>
-          <div class="char-name">${ch.name}</div>
-          <div class="char-real">${ch.real}</div>
-        `;
-        card.onclick = () => {
-          selectedChar = ch;
-          document.getElementById('player-tag').value = ch.real;
-          if (ch.id === 'canrat') audio.playVoice('canrat');
-          renderCharGrid();
-          rebuildPlayerMesh();
-        };
-        grid.appendChild(card);
-      });
-      document.getElementById('char-info').innerHTML =
-        `<b>${selectedChar.name} (${selectedChar.real})</b> — <b>Passive:</b> ${selectedChar.passive} &nbsp;|&nbsp; <b>Special [E]:</b> ${selectedChar.specName} (${selectedChar.specDesc})`;
-    }
-
-    function renderSkins() {
-      const bestRd = getBestRound();
-      const row = document.getElementById('skin-row');
-      row.innerHTML = '';
-      SKINS.forEach(sk => {
-        const locked = bestRd < sk.unlockRound;
-        const btn = document.createElement('button');
-        btn.className = 'skin-pill' + (selectedSkin === sk.id ? ' selected' : '') + (locked ? ' locked' : '');
-        btn.textContent = locked ? `🔒 ${sk.name}` : sk.name;
-        btn.onclick = () => {
-          if (locked) return;
-          selectedSkin = sk.id;
-          renderSkins();
-          rebuildPlayerMesh();
-        };
-        row.appendChild(btn);
-      });
-    }
-    renderRecords();
-    renderCharGrid();
-    renderSkins();
-
-    // =========================================================
-    // 9. INPUTS (SPACEBAR TO SHOOT + SMART AUTO-AIM)
-    // =========================================================
-    const keys = {};
-    window.addEventListener('keydown', e => {
-      const k = e.key.toLowerCase();
-      if (state === 'PLAYING' && [' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
-      keys[k] = true;
-      if (state !== 'PLAYING') return;
-      if (k === 'shift' && player.dashCd <= 0) triggerDash();
-      if (k === 'e' && player.specCd <= 0) triggerSpecial();
-      if (['1','2','3','4','5'].includes(k)) selectWeapon(parseInt(k) - 1);
-    });
-    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-
-    document.querySelectorAll('.w-slot').forEach(el => {
-      el.addEventListener('click', () => selectWeapon(parseInt(el.dataset.w)));
-    });
-
-    function selectWeapon(idx) {
-      if (!player.unlocked[idx]) return;
-      player.weapon = idx;
-      updateWeaponBar();
-    }
-    function updateWeaponBar() {
-      document.querySelectorAll('.w-slot').forEach((el, i) => {
-        el.classList.toggle('locked', !player.unlocked[i]);
-        el.classList.toggle('active', player.weapon === i);
-      });
-    }
-
-    // =========================================================
-    // 10. VISUAL EFFECTS & FLOATING DAMAGE NUMBERS
-    // =========================================================
-    let toastTimer = null;
-    function showToast(speaker, text, ms = 3800) {
-      const el = document.getElementById('toast');
-      el.innerHTML = `<strong>${speaker}:</strong> ${text}`;
-      el.style.opacity = '1';
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { el.style.opacity = '0'; }, ms);
-    }
-
-    function popDamage(worldPos, text, color = '#ffd166') {
-      const v = worldPos.clone().add(new THREE.Vector3(0, 1.8, 0)).project(camera);
-      if (v.z > 1) return;
-      const x = (v.x * 0.5 + 0.5) * window.innerWidth;
-      const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
-      const d = document.createElement('div');
-      d.className = 'dmg-pop';
-      d.textContent = text;
-      d.style.left = `${x}px`; d.style.top = `${y}px`; d.style.color = color;
-      document.getElementById('float-layer').appendChild(d);
-      setTimeout(() => d.remove(), 750);
-    }
-
-    function spawnBurst(pos, color, count = 12, speed = 8) {
-      const geo = new THREE.SphereGeometry(0.14, 6, 6);
-      const mat = new THREE.MeshBasicMaterial({ color });
-      for (let i = 0; i < count; i++) {
-        const m = new THREE.Mesh(geo, mat);
-        m.position.copy(pos).add(new THREE.Vector3(0, 0.8, 0));
-        const a = Math.random() * Math.PI * 2;
-        const v = new THREE.Vector3(Math.cos(a) * (0.4 + Math.random()), 0.5 + Math.random(), Math.sin(a) * (0.4 + Math.random())).multiplyScalar(speed);
-        dynamicGroup.add(m);
-        particles.push({ mesh: m, vel: v, life: 0.42 + Math.random() * 0.3 });
-      }
-    }
-
-    function spawnRing(pos, color, maxRadius = 5) {
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.3, 0.62, 26),
-        new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.set(pos.x, 0.14, pos.z);
-      dynamicGroup.add(ring);
-      particles.push({ mesh: ring, vel: new THREE.Vector3(), life: 0.34, isRing: true, maxRadius, age: 0 });
-    }
-
-    // =========================================================
-    // 11. DASH, CHARACTER SPECIALS & WEAPON FIRING
-    // =========================================================
-    function triggerDash() {
-      const baseCd = selectedChar.id === 'matrat' ? 0.75 : (selectedChar.id === 'canrat' ? 0.95 : 1.35);
-      player.dashCd = Math.max(0.45, baseCd - player.speedLvl * 0.14);
-      player.dashTime = 0.18;
-      player.invuln = Math.max(player.invuln, 0.28);
-      audio.sfx('dash');
-      spawnBurst(player.mesh.position, selectedChar.acc, 14, 6);
-    }
-
-    function triggerSpecial() {
-      player.specCd = 11;
-      audio.sfx('fanfare');
-      audio.playVoice('special');
-      const id = selectedChar.id;
-
-      if (id === 'canrat') {
-        rapidFireTimer = 5.0;
-        showToast('CanRat', '⚡ SUGAR RUSH! Double fire rate for 5 seconds!');
-      } else if (id === 'abrat' || id === 'mikerat') {
-        spawnRing(player.mesh.position, 0xff4d6d, 10);
-        screenShake = 0.45;
-        enemies.slice().forEach(e => {
-          if (e.mesh.position.distanceTo(player.mesh.position) < 10) damageEnemy(e, 95, 'special', e.mesh.position.clone().sub(player.mesh.position).normalize());
-        });
-        if (boss && boss.mesh.position.distanceTo(player.mesh.position) < 10) damageBoss(110);
-        showToast(selectedChar.name, id === 'abrat' ? '👑 TINSEL SHOCKWAVE!' : '🛷 SLEIGH SLAM!');
-      } else if (id === 'calrat') {
-        freezeTimer = 4.5;
-        spawnRing(player.mesh.position, 0x00f5d4, 14);
-        showToast('CalRat', '🕶️ SECURITY HACK! All enemies frozen for 4.5 seconds!');
-      } else if (id === 'heidrat' || id === 'myrat') {
-        player.hp = Math.min(player.maxHp, player.hp + 45);
-        spawnRing(player.mesh.position, 0x06d6a0, 8);
-        enemies.forEach(e => {
-          if (e.mesh.position.distanceTo(player.mesh.position) < 8) e.mesh.position.addScaledVector(e.mesh.position.clone().sub(player.mesh.position).normalize(), 5);
-        });
-        if (id === 'myrat') rapidFireTimer = 3.0;
-        showToast(selectedChar.name, id === 'heidrat' ? '☕ COCOA AURA! +45 HP!' : '🌟 STARBURST HEAL!');
-      } else if (id === 'jacerat' || id === 'abbyrat' || id === 'mirrat') {
-        const count = id === 'abbyrat' ? 9 : (id === 'mirrat' ? 12 : 6);
-        for (let i = 0; i < count; i++) {
-          const a = (i / count) * Math.PI * 2;
-          const d = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
-          const m = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
-          m.position.copy(player.mesh.position).add(new THREE.Vector3(0, 1, 0));
-          dynamicGroup.add(m);
-          projectiles.push({ mesh: m, vel: d.multiplyScalar(25), dmg: 75, kind: 'special', life: 0.9, splash: 2.8 });
-        }
-        showToast(selectedChar.name, `🎆 ${selectedChar.specName.toUpperCase()}!`);
-      } else if (id === 'emrat' || id === 'norat') {
-        babyTurboTimer = 6.0;
-        if (id === 'norat') player.invuln = 3.2;
-        spawnRing(player.mesh.position, 0x90e0ef, 8);
-        showToast(selectedChar.name, '🍼 BABY CALRAT, SOPRAT & ADRAT GOING TURBO!');
-      } else if (id === 'errat') {
-        doublePtsTimer = 6.5;
-        pickups.forEach(pk => pk.magnet = true);
-        showToast('ErRat', '🏆 MINT MAGNET + 2X POINTS!');
-      } else if (id === 'matrat') {
-        freezeTimer = 2.5; player.invuln = 1.5; rapidFireTimer = 3.0;
-        spawnRing(player.mesh.position, 0x4cc9f0, 10);
-        showToast('MatRat', '❄️ BLIZZARD DASH!');
-      } else if (id === 'anrat') {
-        [-0.35, -0.17, 0, 0.17, 0.35].forEach(ang => {
-          const d = player.aimDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), ang);
-          const m = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 1.0, 8), new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xff9f1c, emissiveIntensity: 1.3 }));
-          m.position.copy(player.mesh.position).add(new THREE.Vector3(0, 1, 0));
-          dynamicGroup.add(m);
-          projectiles.push({ mesh: m, vel: d.multiplyScalar(28), dmg: 85, kind: 'chess', life: 1.1, pierce: true, hitSet: new Set() });
-        });
-        showToast('AnRat', '♟️ LASER CHESS CHECKMATE!');
-      }
-    }
-
-    function findAutoAimTarget() {
-      let best = null, bestDist = 26;
-      enemies.forEach(e => {
-        const d = e.mesh.position.distanceTo(player.mesh.position);
-        if (d < bestDist) { bestDist = d; best = e.mesh.position; }
-      });
-      if (boss) {
-        const d = boss.mesh.position.distanceTo(player.mesh.position);
-        if (d < bestDist) { bestDist = d; best = boss.mesh.position; }
-      }
-      return best;
-    }
-
-    function fireWeapon() {
-      const w = WEAPONS[player.weapon];
-      const rapidMult = rapidFireTimer > 0 ? 0.5 : 1.0;
-      const rateMult = Math.max(0.4, (1 - player.rateLvl * 0.12) / selectedChar.rate) * rapidMult;
-      player.attackCd = w.cd * rateMult;
-
-      const isCrit = Math.random() < selectedChar.crit;
-      const dmg = Math.round(w.dmg * (1 + player.dmgLvl * 0.22) * selectedChar.dmg * (isCrit ? 1.65 : 1.0));
-      const pos = player.mesh.position.clone().add(new THREE.Vector3(0, 0.9, 0));
-      const dir = player.aimDir.clone().normalize();
-      const spdMult = selectedChar.id === 'anrat' ? 1.25 : 1.0;
-
-      if (w.id === 0) {
-        audio.sfx('toffee');
-        const m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.42), new THREE.MeshStandardMaterial({ color: 0xc97b2b, roughness: 0.4 }));
-        m.position.copy(pos); dynamicGroup.add(m);
-        projectiles.push({ mesh: m, vel: dir.multiplyScalar(22 * spdMult), dmg, isCrit, kind: 'toffee', life: 1.2, splash: 3.3 });
-      } else if (w.id === 1) {
-        audio.sfx('chess');
-        spawnRing(player.mesh.position, 0xfff3d6, 4.2);
-        [-0.24, 0, 0.24].forEach(ang => {
-          const d = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), ang);
-          const m = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 0.72, 8), new THREE.MeshStandardMaterial({ color: ang === 0 ? 0xffd166 : 0xfafafa, metalness: 0.4, roughness: 0.25 }));
-          m.position.copy(pos); dynamicGroup.add(m);
-          projectiles.push({ mesh: m, vel: d.multiplyScalar(24 * spdMult), dmg, isCrit, kind: 'chess', life: 0.9, knock: 4.5 });
-        });
-      } else if (w.id === 2) {
-        audio.sfx('water');
-        const d = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (Math.random() - 0.5) * 0.12);
-        const m = new THREE.Mesh(new THREE.SphereGeometry(0.23, 8, 8), new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00b4d8, emissiveIntensity: 1.2 }));
-        m.position.copy(pos); dynamicGroup.add(m);
-        projectiles.push({ mesh: m, vel: d.multiplyScalar(32 * spdMult), dmg, isCrit, kind: 'water', life: 0.65, knock: 3.0 });
-      } else if (w.id === 3) {
-        audio.sfx('tree');
-        spawnRing(player.mesh.position, 0x2ec4b6, 6.0);
-        const cols = [0xd90429, 0xffd166, 0x06d6a0, 0x4cc9f0];
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2;
-          const d = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
-          const c = cols[i % cols.length];
-          const m = new THREE.Mesh(new THREE.SphereGeometry(0.30, 10, 10), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.1, metalness: 0.6, roughness: 0.2 }));
-          m.position.copy(pos); dynamicGroup.add(m);
-          projectiles.push({ mesh: m, vel: d.multiplyScalar(19 * spdMult), dmg: Math.round(dmg * 0.72), isCrit, kind: 'tree', life: 0.72, splash: 2.0 });
-        }
-      } else if (w.id === 4) {
-        audio.sfx('yoyo');
-        const m = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.16, 10, 20), new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xff006e, emissiveIntensity: 1.8, metalness: 0.85, roughness: 0.15 }));
-        m.rotation.x = Math.PI / 2; m.position.copy(pos); dynamicGroup.add(m);
-        projectiles.push({ mesh: m, vel: dir.multiplyScalar(31 * spdMult), dmg, isCrit, kind: 'yoyo', life: 0.85, age: 0, pierce: true, hitSet: new Set() });
-        spawnRing(player.mesh.position, 0xffd166, 3.8);
-      }
-    }
-
-    // =========================================================
-    // 12. ENDLESS WAVE SPAWNER & MYSTERY PRESENTS
-    // =========================================================
-    function clearDynamic() {
-      while (dynamicGroup.children.length) dynamicGroup.remove(dynamicGroup.children[0]);
-      enemies = []; projectiles = []; enemyProjs = []; particles = []; pickups = []; boss = null;
-      document.getElementById('boss-hud').style.display = 'none';
-      if (player.hasBabies) spawnBabyRatSquad();
-    }
-
-    function spawnPickup(x, z, kind) {
-      let mesh;
-      if (kind === 'mint') {
-        mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.13, 14), new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xff9f1c, emissiveIntensity: 0.6, metalness: 0.7, roughness: 0.2 }));
-        mesh.rotation.x = Math.PI / 2;
-      } else if (kind === 'heal') {
-        mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.52, 12), new THREE.MeshStandardMaterial({ color: 0x06d6a0, emissive: 0x06d6a0, emissiveIntensity: 0.7 }));
-      } else if (kind === 'mystery') {
-        mesh = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), new THREE.MeshStandardMaterial({ color: 0xd90429, emissive: 0xff9f1c, emissiveIntensity: 0.55, metalness: 0.35, roughness: 0.25 }));
-      }
-      mesh.position.set(x, 0.68, z);
-      dynamicGroup.add(mesh);
-      pickups.push({ mesh, kind, baseY: 0.68, magnet: false });
-    }
-
-    function spawnEnemy(type, x, z, scaleMult = 1) {
-      const mesh = buildEnemyMesh(type);
-      mesh.position.set(x, 0, z);
-      dynamicGroup.add(mesh);
-      const base = {
-        nutcracker:  { hp: 50,  spd: 4.1, dmg: 11, range: 1.7, shoots: false, pts: 65 },
-        snowman:     { hp: 65,  spd: 3.3, dmg: 13, range: 11,  shoots: true,  pts: 85 },
-        gingerbread: { hp: 105, spd: 3.7, dmg: 17, range: 2.0, shoots: false, pts: 110 },
-        drone:       { hp: 75,  spd: 5.0, dmg: 14, range: 13,  shoots: true,  pts: 120 },
-      }[type];
-      enemies.push({
-        type, mesh,
-        hp: Math.round(base.hp * scaleMult), maxHp: Math.round(base.hp * scaleMult),
-        spd: Math.min(8.2, base.spd * (1 + (round - 1) * 0.045)),
-        dmg: Math.round(base.dmg * (1 + (round - 1) * 0.07)),
-        range: base.range, shoots: base.shoots, pts: base.pts,
-        cd: 0.9 + Math.random(), slowTimer: 0
-      });
-    }
-
-    function startRound(r) {
-      clearDynamic();
-      round = r;
-      hitThisRound = false;
-      mysterySpawned = false;
-      player.mesh.position.set(0, 0, 10);
-      if (selectedChar.id === 'heidrat' && r > 1) player.hp = Math.min(player.maxHp, player.hp + 25);
-
-      const isBossRound = (r % 5 === 0);
-      const hpMult = 1 + (r - 1) * 0.24;
-      document.getElementById('round-label').textContent = isBossRound ? `👑 BOSS ROUND ${r}` : `ROUND ${r}`;
-
-      if (isBossRound) {
-        audio.mode = 'boss';
-        audio.playVoice('boss');
-        const bossIsNutcracker = selectedChar.id === 'abrat';
-        const bossMesh = bossIsNutcracker
-          ? buildEnemyMesh('nutcracker')
-          : buildRatMesh(0xe9a87c, 0xd90429, 'formal', 2.35, true);
-        if (bossIsNutcracker) bossMesh.scale.setScalar(2.4);
-        bossMesh.position.set(0, 0, -9);
-        dynamicGroup.add(bossMesh);
-
-        const maxHp = Math.round(700 + r * 140);
-        boss = {
-          name: bossIsNutcracker ? '👑 EVIL NUTCRACKER KING' : '👑 ABRAT — QUEEN OF THE TINSEL THRONE',
-          mesh: bossMesh, hp: maxHp, maxHp, atkTimer: 1.5
-        };
-        document.getElementById('boss-hud').style.display = 'block';
-        document.getElementById('boss-bar').style.width = '100%';
-        document.getElementById('boss-title').textContent = `${boss.name} (ROUND ${r})`;
-        showToast(bossIsNutcracker ? 'Nutcracker King' : 'Abrat (Abigail)', `BOSS WAVE ${r}! Survive this to earn huge bonus points!`);
-        spawnEnemy('nutcracker', -11, -7, hpMult * 0.8);
-        spawnEnemy('drone', 11, -7, hpMult * 0.8);
-      } else {
-        audio.mode = 'round';
-        const count = Math.min(26, 4 + Math.floor(r * 1.9));
-        const pool = r === 1 ? ['nutcracker', 'snowman'] : (r === 2 ? ['nutcracker', 'snowman', 'gingerbread'] : ['nutcracker', 'snowman', 'gingerbread', 'drone']);
-        for (let i = 0; i < count; i++) {
-          const type = pool[Math.floor(Math.random() * pool.length)];
-          const x = (Math.random() - 0.5) * 32;
-          const z = -12 + Math.random() * 14;
-          spawnEnemy(type, x, z, hpMult);
-        }
-        showToast(`Round ${r}`, `${count} holiday invaders entered the living room! Hold SPACEBAR to shoot!`);
-      }
-      updateHUD();
-    }
-
-    function damageEnemy(e, amount, kind, knockDir = null, isCrit = false) {
-      e.hp -= amount;
-      audio.sfx('hit');
-      popDamage(e.mesh.position, isCrit ? `${amount}!` : `${amount}`, isCrit ? '#ff4d6d' : '#ffd166');
-      if (kind === 'toffee') e.slowTimer = 3.0;
-      const kb = selectedChar.id === 'mikerat' ? 2.6 : 1.4;
-      if (knockDir) e.mesh.position.addScaledVector(knockDir, kb);
-      spawnBurst(e.mesh.position, kind === 'toffee' ? 0xc97b2b : 0xffd166, 7, 6);
-
-      if (e.hp <= 0) {
-        dynamicGroup.remove(e.mesh);
-        const mult = (doublePtsTimer > 0 ? 2 : 1) * selectedChar.pts;
-        const gain = Math.round(e.pts * player.combo * mult);
-        player.pts += gain; player.totalScore += gain;
-        player.combo = Math.min(6, +(player.combo + 0.35).toFixed(2));
-        player.comboTimer = 4.2;
-        spawnBurst(e.mesh.position, 0xd90429, 14, 8);
-        spawnPickup(e.mesh.position.x, e.mesh.position.z, Math.random() < 0.14 ? 'heal' : 'mint');
-        if (selectedChar.id === 'calrat' && Math.random() < 0.35) spawnPickup(e.mesh.position.x + 1, e.mesh.position.z, 'mint');
-        return true;
-      }
-      return false;
-    }
-
-    function damageBoss(amount, isCrit = false) {
-      if (!boss) return;
-      boss.hp -= amount;
-      audio.sfx('hit');
-      popDamage(boss.mesh.position, isCrit ? `${amount}!` : `${amount}`, '#ff595e');
-      screenShake = Math.max(screenShake, 0.14);
-      document.getElementById('boss-bar').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
-
-      if (boss.hp <= 0) {
-        spawnBurst(boss.mesh.position, 0xffd166, 48, 14);
-        dynamicGroup.remove(boss.mesh);
-        const reward = Math.round((650 + round * 120) * selectedChar.pts);
-        player.pts += reward; player.totalScore += reward;
-        player.hp = Math.min(player.maxHp, player.hp + 40);
-        boss = null;
-        audio.sfx('fanfare');
-      }
-    }
-
-    function hurtPlayer(dmg) {
-      if (player.invuln > 0 || state !== 'PLAYING') return;
-      player.hp -= dmg;
-      player.invuln = selectedChar.id === 'myrat' ? 0.9 : 0.65;
-      player.combo = 1;
-      hitThisRound = true;
-      screenShake = 0.38;
-      audio.sfx('hurt');
-      if (player.hp > 0) audio.playVoice('hurt', 3200);
-      spawnBurst(player.mesh.position, 0xe63946, 12, 7);
-      if (player.hp <= 0) {
-        player.hp = 0;
-        triggerGameOver();
-      }
-      updateHUD();
-    }
-
-    function openMysteryPresent() {
-      audio.sfx('fanfare');
-      audio.playVoice('mystery');
-      const roll = Math.random();
-      if (roll < 0.30) {
-        doublePtsTimer = 12;
-        showToast('🎁 MYSTERY PRESENT', '⭐ DOUBLE POINTS for 12 seconds!');
-      } else if (roll < 0.58) {
-        freezeTimer = 5.0;
-        showToast('🎁 MYSTERY PRESENT', '❄️ DEEP FREEZE! All enemies frozen for 5 seconds!');
-      } else if (roll < 0.80) {
-        player.hp = player.maxHp;
-        showToast('🎁 MYSTERY PRESENT', '☕ FULL COCOA HEAL! Back to 100% HP!');
-      } else {
-        const mult = 1 + (round - 1) * 0.22;
-        for (let i = 0; i < 3; i++) spawnEnemy('drone', (i - 1) * 8, -11, mult);
-        doublePtsTimer = 14;
-        showToast('🎁 DOUBLE-TROUBLE AMBUSH!', '3 extra drones spawned — BUT 2X POINTS active for 14s!');
-      }
-    }
-
-    // =========================================================
-    // 13. SHOP & GAME OVER
-    // =========================================================
-    function openShop() {
-      state = 'SHOP';
-      audio.mode = 'menu';
-      audio.playVoice('roundclear');
-      const clearBonus = Math.round((150 + round * 40 + (hitThisRound ? 0 : 200)) * selectedChar.pts);
-      player.pts += clearBonus; player.totalScore += clearBonus;
-      document.getElementById('shop-title').textContent = `ROUND ${round} CLEARED!`;
-      document.getElementById('shop-bonus').textContent = hitThisRound ? `(+${clearBonus} clear bonus)` : `(+${clearBonus} HITLESS BONUS! 🌟)`;
-      document.getElementById('shop-overlay').classList.remove('hidden');
-      renderShop();
-    }
-
-    function renderShop() {
-      document.getElementById('shop-pts').textContent = player.pts.toLocaleString();
-      const d = selectedChar.disc;
-      const items = [
-        ...WEAPONS.slice(1).map(w => ({
-          title: `Weapon: ${w.name}`, desc: w.desc, cost: Math.round(w.cost * d),
-          owned: player.unlocked[w.id],
-          buy: () => {
-            player.unlocked[w.id] = true; player.weapon = w.id; updateWeaponBar();
-            if (w.id === 4) audio.playVoice('yoyo');
-          }
-        })),
-        { title: `⚡ Turbo Paws (Lv ${player.speedLvl + 1})`, desc: 'Faster movement & dash.', cost: Math.round((220 + player.speedLvl * 180) * d), owned: player.speedLvl >= 5, buy: () => player.speedLvl++ },
-        { title: `💪 Rat Strength (Lv ${player.dmgLvl + 1})`, desc: '+22% damage on ALL weapons.', cost: Math.round((260 + player.dmgLvl * 210) * d), owned: player.dmgLvl >= 5, buy: () => player.dmgLvl++ },
-        { title: `☕ Cocoa Armor (Lv ${player.hpLvl + 1})`, desc: '+35 Max HP & full heal.', cost: Math.round((240 + player.hpLvl * 190) * d), owned: player.hpLvl >= 5, buy: () => { player.hpLvl++; player.maxHp += 35; player.hp = player.maxHp; } },
-        { title: `⚙️ Gadget Overclock (Lv ${player.rateLvl + 1})`, desc: 'Faster firing speed.', cost: Math.round((260 + player.rateLvl * 210) * d), owned: player.rateLvl >= 5, buy: () => player.rateLvl++ },
-        { title: `🍼 Hire Baby Rat Squad`, desc: 'Baby CalRat, SopRat & AdRat collect points & throw toffees!', cost: Math.round(650 * d), owned: player.hasBabies, buy: () => { player.hasBabies = true; } },
-        { title: `☕ Quick Cocoa Refill`, desc: 'Restore +50 HP right now.', cost: Math.round(140 * d), owned: player.hp >= player.maxHp, buy: () => { player.hp = Math.min(player.maxHp, player.hp + 50); } },
-      ];
-
-      const grid = document.getElementById('shop-items');
-      grid.innerHTML = '';
-      items.forEach(it => {
-        const div = document.createElement('div');
-        div.className = 'shop-item';
-        div.innerHTML = `<div><h4>${it.title}</h4><p>${it.desc}</p></div>`;
-        const btn = document.createElement('button');
-        btn.className = 'buy-btn';
-        if (it.owned) { btn.textContent = 'OWNED / FULL'; btn.disabled = true; }
-        else {
-          btn.textContent = `BUY — ⭐ ${it.cost}`;
-          btn.disabled = player.pts < it.cost;
-          btn.onclick = () => {
-            if (player.pts >= it.cost) {
-              player.pts -= it.cost; it.buy(); audio.sfx('fanfare'); renderShop();
-            }
-          };
-        }
-        div.appendChild(btn);
-        grid.appendChild(div);
-      });
-    }
-
-    function fmtTime(sec) {
-      const m = Math.floor(sec / 60);
-      const s = Math.floor(sec % 60).toString().padStart(2, '0');
-      return `${m}:${s}`;
-    }
-
-    function triggerGameOver() {
-      state = 'GAMEOVER';
-      audio.mode = 'menu';
-      const pname = (document.getElementById('player-tag').value || selectedChar.real).trim().slice(0, 10);
-      const prevBest = getBestRound();
-      const isNewRecord = round > prevBest;
-      audio.playVoice(isNewRecord ? 'record' : 'gameover');
-      saveRecord({ player: pname, rat: selectedChar.name, round, score: player.totalScore, time: fmtTime(survivalSecs) });
-
-      const badges = [];
-      if (isNewRecord) badges.push('🏆 NEW FAMILY RECORD!');
-      if (round >= 5) badges.push('🥇 24K GOLD RAT SKIN UNLOCKED!');
-      if (player.unlocked[4]) badges.push('🪀 Super Yo-Yo Master');
-      if (player.hasBabies) badges.push('🍼 Baby Squad Leader');
-
-      document.getElementById('end-title').textContent = isNewRecord ? '🏆 NEW FAMILY RECORD!' : '🎁 GIFT-WRAPPED!';
-      document.getElementById('end-desc').textContent = `${pname} (${selectedChar.name}) lasted until Round ${round}!`;
-      document.getElementById('end-stats').textContent = `Survived: Round ${round}  |  Total Score: ${player.totalScore.toLocaleString()}  |  Time: ${fmtTime(survivalSecs)}`;
-      document.getElementById('end-badges').textContent = badges.join('   •   ');
-      document.getElementById('end-overlay').classList.remove('hidden');
-    }
-
-    function updateHUD() {
-      document.getElementById('hud-char').textContent = `${selectedChar.emoji} ${selectedChar.name.toUpperCase()}`;
-      document.getElementById('timer-label').textContent = fmtTime(survivalSecs);
-      document.getElementById('hp-bar').style.width = `${(player.hp / player.maxHp) * 100}%`;
-      const spPct = player.specCd <= 0 ? 100 : Math.max(0, 100 - (player.specCd / 11) * 100);
-      document.getElementById('spec-bar').style.width = `${spPct}%`;
-      document.getElementById('pts-count').textContent = player.pts.toLocaleString();
-      document.getElementById('combo-count').textContent = player.combo;
-      const buffs = [];
-      if (doublePtsTimer > 0) buffs.push('2X PTS');
-      if (freezeTimer > 0) buffs.push('FREEZE');
-      if (rapidFireTimer > 0) buffs.push('RAPID');
-      if (player.specCd <= 0) buffs.push('[E] READY');
-      document.getElementById('buff-label').textContent = buffs.join(' • ');
-      document.getElementById('obj-text').textContent = boss ? 'Defeat the Boss!' : `Enemies Left: ${enemies.length}`;
-    }
-
-    // =========================================================
-    // 14. MAIN 60 FPS GAME LOOP
-    // =========================================================
-    const clock = new THREE.Clock();
-    let elapsed = 0;
-
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);
-      elapsed += dt;
-
-      fireLight.intensity = 3.8 + Math.sin(elapsed * 14) * 0.55 + Math.cos(elapsed * 23) * 0.35;
-      flames.forEach(f => {
-        f.mesh.scale.y = 0.8 + Math.sin(elapsed * 12 + f.phase) * 0.3;
-        f.mesh.scale.x = 0.9 + Math.cos(elapsed * 9 + f.phase) * 0.15;
-      });
-      twinkleBulbs.forEach(b => {
-        b.mesh.material.emissiveIntensity = 0.7 + (Math.sin(elapsed * 3.5 + b.phase) * 0.5 + 0.5) * 1.4;
-      });
-
-      const sArr = snowPoints.geometry.attributes.position.array;
-      for (let i = 0; i < snowCount; i++) {
-        sArr[i * 3 + 1] -= dt * 1.3;
-        if (sArr[i * 3 + 1] < 0) sArr[i * 3 + 1] = 16;
-      }
-      snowPoints.geometry.attributes.position.needsUpdate = true;
-
-      if (state === 'PLAYING') {
-        survivalSecs += dt;
-        if (player.comboTimer > 0) { player.comboTimer -= dt; if (player.comboTimer <= 0) player.combo = 1; }
-        if (player.dashCd > 0) player.dashCd -= dt;
-        if (player.dashTime > 0) player.dashTime -= dt;
-        if (player.attackCd > 0) player.attackCd -= dt;
-        if (player.invuln > 0) player.invuln -= dt;
-        if (player.specCd > 0) player.specCd -= dt;
-        if (freezeTimer > 0) freezeTimer -= dt;
-        if (doublePtsTimer > 0) doublePtsTimer -= dt;
-        if (rapidFireTimer > 0) rapidFireTimer -= dt;
-        if (babyTurboTimer > 0) babyTurboTimer -= dt;
-
-        const move = new THREE.Vector3(
-          (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0),
-          0,
-          (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0)
-        );
-        if (move.lengthSq() > 0) {
-          move.normalize();
-          player.facing.copy(move);
-          const baseSpd = (9.4 + player.speedLvl * 1.25) * selectedChar.speed;
-          const spd = player.dashTime > 0 ? baseSpd * 2.5 : baseSpd;
-          player.mesh.position.x = THREE.MathUtils.clamp(player.mesh.position.x + move.x * spd * dt, -18.5, 18.5);
-          player.mesh.position.z = THREE.MathUtils.clamp(player.mesh.position.z + move.z * spd * dt, -14.2, 16.5);
-          player.mesh.position.y = Math.abs(Math.sin(elapsed * 14)) * 0.22;
-        } else {
-          player.mesh.position.y *= 0.8;
-        }
-
-        const targetPos = findAutoAimTarget();
-        if (targetPos) {
-          aimRing.visible = true;
-          aimRing.position.set(targetPos.x, 0.08, targetPos.z);
-          aimRing.rotation.z += dt * 3;
-          const d = targetPos.clone().sub(player.mesh.position); d.y = 0;
-          if (d.lengthSq() > 0.05) player.aimDir.copy(d.normalize());
-        } else {
-          aimRing.visible = false;
-          player.aimDir.copy(player.facing);
-        }
-        player.mesh.rotation.y = Math.atan2(player.aimDir.x, player.aimDir.z);
-
-        // SPACEBAR TO SHOOT!
-        if ((keys[' '] || keys['f']) && player.attackCd <= 0) fireWeapon();
-
-        if (round >= 2 && !mysterySpawned && enemies.length > 0 && enemies.length <= 3) {
-          mysterySpawned = true;
-          spawnPickup((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 10, 'mystery');
-          showToast('🎁 Mystery Present!', 'A glowing gift dropped in the living room — grab it!');
-        }
-
-        // Baby Rat Squad (Baby CalRat, SopRat & AdRat)
-        babyRats.forEach((b, idx) => {
-          const desired = player.mesh.position.clone().add(
-            new THREE.Vector3(Math.cos(elapsed * 1.8 + b.angle) * 2.3, 0, Math.sin(elapsed * 1.8 + b.angle) * 2.3)
-          );
-          b.mesh.position.lerp(desired, 0.1);
-          b.mesh.position.y = Math.abs(Math.sin(elapsed * 12 + idx * 2)) * 0.28;
-          b.mesh.rotation.y = player.mesh.rotation.y;
-          pickups.forEach(pk => { if (pk.kind === 'mint' && pk.mesh.position.distanceTo(b.mesh.position) < 4.5) pk.magnet = true; });
-          b.cd -= dt * (babyTurboTimer > 0 ? 2.6 : 1.0);
-          if (b.cd <= 0 && targetPos) {
-            b.cd = 1.45;
-            const d = targetPos.clone().sub(b.mesh.position).setY(0).normalize();
-            const m = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 6), new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xff9f1c, emissiveIntensity: 0.7 }));
-            m.position.copy(b.mesh.position).add(new THREE.Vector3(0, 0.5, 0));
-            dynamicGroup.add(m);
-            projectiles.push({ mesh: m, vel: d.multiplyScalar(22), dmg: 16 + round * 2, kind: 'toffee', life: 0.9 });
-          }
-        });
-
-        // Player Projectiles
-        for (let i = projectiles.length - 1; i >= 0; i--) {
-          const p = projectiles[i];
-          p.life -= dt;
-          if (p.kind === 'yoyo') {
-            p.age += dt; p.mesh.rotation.z += dt * 18;
-            if (p.age > 0.35) {
-              const back = player.mesh.position.clone().add(new THREE.Vector3(0, 0.9, 0)).sub(p.mesh.position).normalize();
-              p.vel.copy(back.multiplyScalar(32));
-            }
-          }
-          p.mesh.position.addScaledVector(p.vel, dt);
-
-          let remove = p.life <= 0;
-          for (let j = enemies.length - 1; j >= 0; j--) {
-            const e = enemies[j];
-            if (p.mesh.position.distanceTo(e.mesh.position.clone().add(new THREE.Vector3(0, 1, 0))) < 1.45) {
-              if (p.pierce && p.hitSet.has(e)) continue;
-              if (p.pierce) p.hitSet.add(e);
-              const knock = p.knock ? p.vel.clone().setY(0).normalize() : null;
-              if (p.splash) {
-                spawnRing(p.mesh.position, p.kind === 'toffee' ? 0xc97b2b : 0xffd166, p.splash);
-                for (let k = enemies.length - 1; k >= 0; k--) {
-                  if (enemies[k].mesh.position.distanceTo(p.mesh.position) <= p.splash) {
-                    if (damageEnemy(enemies[k], p.dmg, p.kind, knock, p.isCrit)) enemies.splice(k, 1);
-                  }
-                }
-                remove = true; break;
-              } else {
-                if (damageEnemy(e, p.dmg, p.kind, knock, p.isCrit)) enemies.splice(j, 1);
-                if (!p.pierce) { remove = true; break; }
-              }
-            }
-          }
-          if (!remove && boss && p.mesh.position.distanceTo(boss.mesh.position.clone().add(new THREE.Vector3(0, 1.8, 0))) < 2.6) {
-            if (!(p.pierce && p.hitSet.has(boss))) {
-              if (p.pierce) p.hitSet.add(boss);
-              damageBoss(p.dmg, p.isCrit);
-              if (!p.pierce) remove = true;
-            }
-          }
-          if (remove) { dynamicGroup.remove(p.mesh); projectiles.splice(i, 1); }
-        }
-
-        // Enemies
-        enemies.forEach(e => {
-          if (freezeTimer > 0) return;
-          if (e.slowTimer > 0) e.slowTimer -= dt;
-          const spd = e.slowTimer > 0 ? e.spd * 0.45 : e.spd;
-          const toP = player.mesh.position.clone().sub(e.mesh.position);
-          const dist = toP.length(); toP.y = 0;
-          if (dist > 0.1) {
-            toP.normalize();
-            e.mesh.rotation.y = Math.atan2(toP.x, toP.z);
-            if (dist > e.range * 0.85) e.mesh.position.addScaledVector(toP, spd * dt);
-          }
-          e.cd -= dt;
-          if (e.shoots && dist < e.range && e.cd <= 0) {
-            e.cd = Math.max(1.1, 2.0 - round * 0.05);
-            const orb = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff3b5c }));
-            orb.position.copy(e.mesh.position).add(new THREE.Vector3(0, 1.2, 0));
-            dynamicGroup.add(orb);
-            enemyProjs.push({ mesh: orb, vel: toP.clone().multiplyScalar(12.5 + round * 0.35), dmg: e.dmg, life: 2.3 });
-          } else if (!e.shoots && dist < e.range && e.cd <= 0) {
-            e.cd = 0.95; hurtPlayer(e.dmg);
-          }
-        });
-
-        // Boss
-        if (boss && freezeTimer <= 0) {
-          const toP = player.mesh.position.clone().sub(boss.mesh.position);
-          const dist = toP.length(); toP.y = 0; toP.normalize();
-          boss.mesh.rotation.y = Math.atan2(toP.x, toP.z);
-          boss.mesh.position.addScaledVector(toP, (3.2 + round * 0.15) * dt);
-          if (dist < 2.5) hurtPlayer(20);
-          boss.atkTimer -= dt;
-          if (boss.atkTimer <= 0) {
-            boss.atkTimer = Math.max(1.05, 1.75 - round * 0.05);
-            const n = Math.min(11, 5 + Math.floor(round / 5) * 2);
-            const baseAng = Math.atan2(toP.z, toP.x);
-            for (let i = 0; i < n; i++) {
-              const a = baseAng + (i - (n - 1) / 2) * 0.32;
-              const d = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
-              const orb = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 10), new THREE.MeshStandardMaterial({ color: 0xff006e, emissive: 0xff006e, emissiveIntensity: 1.5 }));
-              orb.position.copy(boss.mesh.position).add(new THREE.Vector3(0, 1.7, 0));
-              dynamicGroup.add(orb);
-              enemyProjs.push({ mesh: orb, vel: d.multiplyScalar(14), dmg: 18, life: 2.6 });
-            }
-            spawnRing(boss.mesh.position, 0xff006e, 6);
-          }
-        }
-
-        // Enemy Projectiles
-        for (let i = enemyProjs.length - 1; i >= 0; i--) {
-          const ep = enemyProjs[i];
-          ep.life -= dt; ep.mesh.position.addScaledVector(ep.vel, dt);
-          if (ep.mesh.position.distanceTo(player.mesh.position.clone().add(new THREE.Vector3(0, 0.9, 0))) < 1.1) {
-            hurtPlayer(ep.dmg); dynamicGroup.remove(ep.mesh); enemyProjs.splice(i, 1);
-          } else if (ep.life <= 0) {
-            dynamicGroup.remove(ep.mesh); enemyProjs.splice(i, 1);
-          }
-        }
-
-        // Pickups
-        for (let i = pickups.length - 1; i >= 0; i--) {
-          const pk = pickups[i];
-          pk.mesh.rotation.y += dt * 2.6;
-          pk.mesh.position.y = pk.baseY + Math.sin(elapsed * 4 + i) * 0.16;
-          if (pk.magnet) pk.mesh.position.lerp(player.mesh.position, 0.16);
-          if (pk.mesh.position.distanceTo(player.mesh.position) < 2.0) {
-            if (pk.kind === 'mint') {
-              const val = Math.round(35 * (doublePtsTimer > 0 ? 2 : 1) * selectedChar.pts);
-              player.pts += val; player.totalScore += val; audio.sfx('pickup');
-            } else if (pk.kind === 'heal') {
-              player.hp = Math.min(player.maxHp, player.hp + 30); audio.sfx('pickup');
-              popDamage(player.mesh.position, '+30 HP', '#06d6a0');
-            } else if (pk.kind === 'mystery') {
-              openMysteryPresent();
-            }
-            dynamicGroup.remove(pk.mesh); pickups.splice(i, 1);
-          }
-        }
-
-        // Particles & Shockwave Rings
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const pt = particles[i]; pt.life -= dt;
-          if (pt.isRing) {
-            pt.age += dt;
-            const s = 1 + (pt.age / 0.34) * pt.maxRadius;
-            pt.mesh.scale.set(s, s, 1);
-            pt.mesh.material.opacity = Math.max(0, 1 - pt.age / 0.34);
-          } else {
-            pt.vel.y -= 18 * dt; pt.mesh.position.addScaledVector(pt.vel, dt);
-          }
-          if (pt.life <= 0) { dynamicGroup.remove(pt.mesh); particles.splice(i, 1); }
-        }
-
-        if (enemies.length === 0 && !boss) openShop();
-        updateHUD();
-      }
-
-      const camTarget = state === 'MENU'
-        ? new THREE.Vector3(Math.sin(elapsed * 0.25) * 6, 10.5, 11)
-        : new THREE.Vector3(player.mesh.position.x * 0.72, 15.2, player.mesh.position.z + 15.8);
-      camera.position.lerp(camTarget, 0.07);
-      if (screenShake > 0) {
-        camera.position.x += (Math.random() - 0.5) * screenShake;
-        camera.position.y += (Math.random() - 0.5) * screenShake;
-        screenShake = Math.max(0, screenShake - dt * 1.8);
-      }
-      if (state === 'MENU') camera.lookAt(0, 4.5, -14);
-      else camera.lookAt(player.mesh.position.x * 0.85, 1.2, player.mesh.position.z - 2.5);
-
-      renderer.render(scene, camera);
-    }
-    animate();
-
-    // =========================================================
-    // 15. START / SHOP / RETRY BUTTONS
-    // =========================================================
-    function startNewRun() {
-      audio.init();
-      audio.playVoice('canrat');
-      rebuildPlayerMesh();
-      player.maxHp = selectedChar.hp; player.hp = selectedChar.hp;
-      player.pts = 0; player.totalScore = 0; player.combo = 1;
-      player.speedLvl = 0; player.dmgLvl = 0; player.hpLvl = 0; player.rateLvl = 0;
-      player.hasBabies = selectedChar.babies;
-      player.unlocked = [true, false, false, false, false];
-      player.weapon = 0; player.specCd = 0; player.dashCd = 0;
-      survivalSecs = 0; freezeTimer = 0; doublePtsTimer = 0; rapidFireTimer = 0; babyTurboTimer = 0;
-      updateWeaponBar();
-
-      document.getElementById('menu-overlay').classList.add('hidden');
-      document.getElementById('end-overlay').classList.add('hidden');
-      document.getElementById('shop-overlay').classList.add('hidden');
-      document.getElementById('hud').style.display = 'block';
-      state = 'PLAYING';
-      startRound(1);
-    }
-
-    document.getElementById('start-btn').onclick = startNewRun;
-    document.getElementById('retry-btn').onclick = startNewRun;
-
-    document.getElementById('next-round-btn').onclick = () => {
-      document.getElementById('shop-overlay').classList.add('hidden');
-      state = 'PLAYING';
-      startRound(round + 1);
-    };
-
-    const goMenu = () => {
-      state = 'MENU'; audio.mode = 'menu'; aimRing.visible = false;
-      document.getElementById('hud').style.display = 'none';
-      document.getElementById('end-overlay').classList.add('hidden');
-      document.getElementById('shop-overlay').classList.add('hidden');
-      document.getElementById('menu-overlay').classList.remove('hidden');
-      renderRecords(); renderSkins();
-    };
-    document.getElementById('back-menu-btn').onclick = goMenu;
-    document.getElementById('quit-btn').onclick = goMenu;
-
-    document.getElementById('mute-btn').onclick = () => {
-      audio.muted = !audio.muted;
-      if (audio.muted && audio.currentVoice) audio.currentVoice.pause();
-      document.getElementById('mute-btn').textContent = audio.muted ? '🔇 Sound: OFF' : '🔊 Sound: ON';
-    };
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-  </script>
-</body>
-</html>
+    // Drag-to-spin 3D Rat on Lobby Stage
+    renderer.domElement.addEventListener('pointerdown', e => {
+      if (state === 'MENU') { draggingPreview =
